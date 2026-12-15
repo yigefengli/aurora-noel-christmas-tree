@@ -1,0 +1,2330 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手势圣诞树相册</title>
+<style>
+  @font-face{font-family:"Cormorant";src:url(fonts/CormorantGaramond.woff2) format("woff2");font-weight:300 700;font-style:normal}
+  @font-face{font-family:"Cormorant";src:url(fonts/CormorantGaramond-Italic.woff2) format("woff2");font-weight:300 700;font-style:italic}
+  :root{--line:rgba(200,220,255,.22);--glass:rgba(8,16,38,.48);--text:#eef3ff;--dim:rgba(220,232,255,.62)}
+  html,body{margin:0;height:100%;background:#030814;overflow:hidden;color:var(--text);font-family:-apple-system,"PingFang SC","Helvetica Neue",sans-serif;user-select:none}
+  canvas#c{display:block;width:100vw;height:100vh;cursor:grab}
+  canvas#c:active{cursor:grabbing}
+  .serif{font-family:"Cormorant","Hoefler Text","Baskerville",Georgia,serif}
+
+  /* 左上角 */
+  #brand{position:fixed;left:44px;top:34px;display:flex;align-items:center;gap:12px}
+  #brand .logo{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:17px;background:rgba(255,255,255,.04)}
+  #brand .name{font-size:23px;font-weight:600;letter-spacing:.02em}
+  #brand .name i{font-weight:600}
+  #title{position:fixed;left:42px;top:84px;margin:0;font-size:52px;font-weight:600;letter-spacing:.005em;line-height:1;text-shadow:0 0 22px rgba(170,210,255,.35)}
+  #row{position:fixed;left:44px;top:152px;display:flex;align-items:center;gap:12px}
+  #cd{border:1px solid var(--line);border-radius:6px;background:var(--glass);padding:5px 10px 6px;backdrop-filter:blur(6px)}
+  #cd .lab{font-size:10px;color:var(--dim);text-align:center;letter-spacing:.2em;display:flex;align-items:center;gap:6px;margin-bottom:2px}
+  #cd .lab:before,#cd .lab:after{content:"";flex:1;height:1px;background:var(--line)}
+  #cd .cells{display:flex;gap:10px}
+  #cd .cell{text-align:center;min-width:28px}
+  #cd .num{font-size:25px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+  #cd .unit{font-size:10px;color:var(--dim);margin-top:1px}
+  .pill{font-size:12px;color:var(--text);border:1px solid var(--line);background:var(--glass);border-radius:6px;padding:6px 10px;cursor:pointer;backdrop-filter:blur(6px)}
+  .pill:hover{border-color:rgba(220,235,255,.5)}
+  #greet{position:fixed;left:44px;top:216px;font-weight:700;font-size:20px;letter-spacing:.04em;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  #greet b{font-size:28px;letter-spacing:.02em}
+
+  /* 右上角 */
+  #stats{position:fixed;right:34px;top:30px;text-align:right;font-size:11px;color:var(--dim);line-height:1.9;font-variant-numeric:tabular-nums}
+  #stats .st{color:var(--text)}
+  /* 右侧竖排按钮 */
+  #side{position:fixed;right:30px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+  #side .b{width:52px;padding:9px 0 7px;border:1px solid var(--line);background:var(--glass);border-radius:10px;text-align:center;cursor:pointer;backdrop-filter:blur(6px);font-size:10px;color:var(--dim)}
+  #side .b span{display:block;font-size:18px;color:var(--text);margin-bottom:3px}
+  #side .b:hover,#side .b.on{border-color:rgba(140,220,255,.7);color:var(--text)}
+  /* 右下角 */
+  #gest{position:fixed;right:34px;bottom:58px;display:flex;align-items:center;gap:7px;font-size:12px;border:1px solid rgba(255,214,140,.55);border-radius:8px;padding:7px 12px;background:var(--glass);cursor:pointer;backdrop-filter:blur(6px)}
+  #handPick{position:fixed;right:34px;bottom:100px;display:flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:5px 6px 5px 12px;background:var(--glass);backdrop-filter:blur(6px);color:var(--dim)}
+  #handPick .lab{margin-right:4px}
+  #handPick b{font-weight:600;padding:5px 12px;border-radius:6px;cursor:pointer;color:var(--text);border:1px solid transparent}
+  #handPick b:hover{border-color:rgba(140,220,255,.5)}
+  #handPick b.on{background:rgba(255,214,140,.9);color:#1b1408}
+  #handPick.flash{box-shadow:0 0 0 2px rgba(255,214,140,.9)}
+  #cursor .hl{position:absolute;left:50%;top:100%;transform:translate(-50%,4px);font-size:11px;color:#ffe2a8;white-space:nowrap;text-shadow:0 0 6px #000}
+  #gest .dot{width:7px;height:7px;border-radius:50%;background:#888}
+  #gest.live .dot{background:#6dff9e;box-shadow:0 0 8px #6dff9e}
+  #gest.hand .dot{background:#ffd76a;box-shadow:0 0 10px #ffd76a}
+  #guideBtn{position:fixed;right:36px;bottom:32px;font-size:11px;color:var(--dim);cursor:pointer}
+  #guide{position:fixed;right:34px;bottom:96px;width:250px;font-size:12.5px;line-height:1.9;background:rgba(8,16,38,.82);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:none;backdrop-filter:blur(8px)}
+  #guide b{color:#ffd98a}
+  /* 左下角 */
+  #hints{position:fixed;left:44px;bottom:32px;display:flex;gap:26px;font-size:12px;color:var(--dim)}
+  /* 手的光标 */
+  #cursor{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid rgba(255,230,170,.85);box-shadow:0 0 14px rgba(255,210,120,.6);pointer-events:none;opacity:0;transition:opacity .3s,transform .15s}
+  #cursor.pinch{transform:scale(.55);background:rgba(255,220,140,.5)}
+  #drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:26px;background:rgba(0,10,30,.7);border:3px dashed #8fb8ff}
+  /* 开屏门：浏览器拦截自动播放时出现，点一下带音乐进入 */
+  #startGate{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(3,9,22,.62);backdrop-filter:blur(8px);cursor:pointer}
+  #startGate.show{display:flex}
+  #startGate .card{text-align:center;padding:46px 64px;border-radius:20px;background:rgba(10,22,48,.78);border:1px solid rgba(140,220,255,.35);box-shadow:0 0 70px rgba(80,180,255,.22),inset 0 0 46px rgba(120,200,255,.07);animation:gateIn .55s ease}
+  @keyframes gateIn{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}
+  #startGate .t1{font-size:13px;letter-spacing:.42em;color:#9fd8ff;opacity:.85}
+  #startGate .t2{font-size:32px;margin:16px 0 8px;color:#fff;text-shadow:0 0 26px rgba(140,220,255,.65)}
+  #startGate .t3{font-size:13.5px;color:#bcd6ee;opacity:.78}
+  #startGate .go{display:inline-block;margin-top:28px;padding:15px 52px;border-radius:999px;background:linear-gradient(135deg,#1f6fb8,#38b6d8);color:#fff;font-size:17px;font-weight:600;letter-spacing:.24em;box-shadow:0 8px 34px rgba(56,182,216,.45);transition:transform .25s}
+  #startGate:hover .go{transform:scale(1.06)}
+</style>
+<script type="importmap">
+{"imports":{"three":"./lib/three/three.module.js","three/addons/":"./lib/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="brand"><div class="logo">❄</div><div class="name serif">Aurora <i>Noël</i></div></div>
+<h1 id="title" class="serif">Merry Christmas</h1>
+<div id="row">
+  <div id="cd"><div class="lab">距离圣诞节</div>
+    <div class="cells">
+      <div class="cell"><div class="num serif" id="cdD">--</div><div class="unit">天</div></div>
+      <div class="cell"><div class="num serif" id="cdH">--</div><div class="unit">时</div></div>
+      <div class="cell"><div class="num serif" id="cdM">--</div><div class="unit">分</div></div>
+      <div class="cell"><div class="num serif" id="cdS">--</div><div class="unit">秒</div></div>
+    </div></div>
+  <div class="pill" id="editName">✎ 编辑名字 ↗</div>
+</div>
+<div id="greet"><b id="who">亲爱的你</b>，圣诞快乐！</div>
+
+<div id="stats"><div>FPS <span id="fps">--</span> &nbsp;|&nbsp; 粒子 <span id="pc">--</span></div><div class="st" id="modeText">圣诞树 · 静待绽放</div></div>
+<div id="side">
+  <div class="b" id="bBloom"><span>✺</span>绽放/合树</div>
+  <div class="b" id="bAlbum"><span>▣</span>回忆相册</div>
+  <div class="b on" id="bHand"><span>✋</span>手势控制</div>
+  <div class="b" id="bMusic"><span>♪</span>音乐</div>
+</div>
+<div id="handPick"><span class="lab">用哪只手做手势</span><b data-s="left">左手</b><b data-s="right">右手</b></div>
+<div id="gest"><div class="dot"></div><span id="gestText">手势加载中…</span></div>
+<div id="guideBtn">ⓘ 操作指南</div>
+<div id="guide">
+  <b>🖐 张开手掌</b>　圣诞树绽放<br>
+  <b>✊ 握拳</b>　　　收回成树<br>
+  <b>🤏 捏合</b>　　　选中离手最近的照片，松开放回<br>
+  <b>用哪只手</b>　右下角选“右手”就只认你的右手，另一只手举手机也不管；键盘 R / L 也能切换<br>
+  <b>鼠标</b>　拖动旋转 · 滚轮缩放 · 按住绽放 · 点照片查看<br>
+  <b>键盘</b>　S 绽放 · T 合树 · 空格按住绽放 · M 音乐<br>
+  <b>换照片</b>　拖进页面，或点“回忆相册”
+</div>
+<div id="hints"><span>🖱 拖动旋转 · 滚轮缩放</span><span>✺ 按住绽放</span></div>
+<div id="cursor"><span class="hl" id="cursorHand"></span></div>
+<div id="drop">松手，把照片放进回忆相册</div>
+<input id="file" type="file" accept="image/*" multiple hidden>
+<video id="video" playsinline muted style="display:none"></video>
+<div id="startGate"><div class="card">
+  <div class="t1">MERRY CHRISTMAS</div>
+  <div class="t2 serif">🎄 你的圣诞礼物到了 🎁</div>
+  <div class="go">点 击 开 启</div>
+</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// ================= 渲染器 / 相机 =================
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const PR = Math.min(devicePixelRatio, 2);
+renderer.setPixelRatio(PR);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x071229, 0.0085);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 500);
+let camDist = 22;
+const LOOK = new THREE.Vector3(0, 0.6, 0);
+function placeCamera() { camera.position.set(0, 1.4 + camDist * 0.04, camDist); camera.lookAt(LOOK); }
+// 构图：树和绽放后的粒子球放在画面偏右（约 60% 处），左侧留给标题：用离轴投影整体右移，不改透视
+function applyViewShift() { const w = innerWidth, h = innerHeight; if (w / h > 1.2) camera.setViewOffset(w, h, -w * .1, 0, w, h); else camera.clearViewOffset(); }
+applyViewShift();
+placeCamera();
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.6, 0.45, 1.05);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// 灯光：冷色月光 + 树下暖光
+scene.add(new THREE.HemisphereLight(0x5a7fc0, 0x0a1224, 0.3));
+const moonLight = new THREE.DirectionalLight(0xa9c4ff, 0.75); moonLight.position.set(30, 40, 10); scene.add(moonLight);
+const warm = new THREE.PointLight(0xffc37a, 90, 18, 1.6); warm.position.set(0, -3, 3.5); scene.add(warm);
+const front = new THREE.PointLight(0xfff0d8, 45, 30, 1.5); front.position.set(3, 4, 10); scene.add(front);
+
+// ================= 小工具 =================
+const rand = (a, b) => a + Math.random() * (b - a);
+const smooth = (e0, e1, x) => { const t = THREE.MathUtils.clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const glowTex = (inner, outer) => canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, inner); r.addColorStop(.35, outer); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+
+let groundGlintMat, orbMat, groundMat;
+// ================= 背景：夜空 / 星星 / 月亮 / 极光 / 雪山 / 松林 / 雪地 =================
+const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: `varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `varying vec3 vDir; void main(){ float y=vDir.y;
+    vec3 c = mix(vec3(.010,.022,.055), vec3(.002,.005,.016), smoothstep(-.02,.45,y));
+    c += vec3(.008,.022,.05)*exp(-abs(y-.02)*16.);  // 地平线一点点雾光
+    gl_FragColor=vec4(c,1.); }`
+}));
+scene.add(sky);
+
+// 星星：真正的小点，带闪烁
+let starMat;
+{
+  const n = 1600, pos = new Float32Array(n * 3), sd = new Float32Array(n), sz = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3().randomDirection(); v.y = Math.abs(v.y) * 0.9 + 0.08; v.normalize().multiplyScalar(260);
+    pos.set([v.x, v.y, v.z], i * 3); sd[i] = Math.random(); sz[i] = Math.random() < 0.08 ? rand(2.2, 3.2) : rand(0.8, 1.8);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1)); g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+  starMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
+    uniforms: { uTime: { value: 0 }, uPR: { value: PR } },
+    vertexShader: `attribute float aSeed; attribute float aSize; uniform float uTime; uniform float uPR; varying float vA;
+      void main(){ vA = .45+.55*pow(.5+.5*sin(uTime*(.8+aSeed*2.5)+aSeed*50.),2.); gl_PointSize=aSize*uPR; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vec3(.85,.92,1.)*vA, smoothstep(.5,.1,d)); }` });
+  scene.add(new THREE.Points(g, starMat));
+}
+// 月牙
+{
+  // 先在单独画布上剪出月牙（圆减去偏右的圆），再叠到不挖洞的柔光上，避免“圆月贴深色圆片”
+  const cres = document.createElement('canvas'); cres.width = cres.height = 256;
+  { const c = cres.getContext('2d');
+    c.fillStyle = '#eef6ff'; c.beginPath(); c.arc(128, 128, 30, 0, 7); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(141, 123, 28.5, 0, 7); c.fill(); }
+  const t = canvasTex(256, 256, (g) => {
+    const r = g.createRadialGradient(122, 130, 10, 128, 128, 110); r.addColorStop(0, 'rgba(90,150,255,.30)'); r.addColorStop(.45, 'rgba(60,110,255,.10)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    g.shadowColor = 'rgba(150,200,255,.9)'; g.shadowBlur = 14; g.drawImage(cres, 0, 0); g.shadowBlur = 0; g.drawImage(cres, 0, 0);
+  });
+  const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  moon.position.set(58, 52, -190); moon.scale.setScalar(22); scene.add(moon);
+}
+// 极光：两条交叉的帘幕光带
+const auroraMats = [], AUR_UP = 26, AUR_DOWN = 4;
+function makeAurora(phase, yBase, amp, z, hue, width, amp0 = 1) {
+  const seg = 260, geo = new THREE.PlaneGeometry(1, 1, seg, 1);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + 0.5, top = p.getY(i) > 0;
+    const x = (u - 0.5) * width;
+    // 三个频率叠加、相位各不相同，走向忽高忽低，不再是规整的正弦双螺旋
+    const yc = yBase + amp * (.62 * Math.sin(u * Math.PI * 2.7 + phase) + .3 * Math.sin(u * Math.PI * 6.3 + phase * 2.3 + 1.1) + .1 * Math.sin(u * 29 + phase * 3.7));
+    // 帘幕：底边沿曲线走，往下只留一点余光，往上拉得很高、慢慢晕开
+    p.setXYZ(i, x, yc + (top ? AUR_UP : -AUR_DOWN), z + 24 * Math.cos(u * Math.PI * 2.3 + phase) + 9 * Math.sin(u * Math.PI * 6.1 + phase * 1.7));
+  }
+  geo.computeBoundingSphere();
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 }, uCol: { value: new THREE.Color(hue) }, uAmp: { value: amp0 }, uSeed: { value: phase } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float uTime; uniform vec3 uCol; uniform float uAmp; uniform float uSeed; varying vec2 vUv;
+      float h(float n){return fract(sin(n)*43758.5453);} float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+      void main(){ float x=vUv.x;
+        float hy = vUv.y*${(AUR_UP + AUR_DOWN).toFixed(1)} - ${AUR_DOWN.toFixed(1)};   // 相对底边的高度（世界单位）
+        // 一根根竖向光束：每根高度不同、缓慢流动
+        float ray = n1(x*340.+uTime*.25)*.65 + n1(x*90.-uTime*.12)*.35;
+        float rayLen = 3. + 12.*pow(n1(x*120.+3.+uTime*.05), 1.4);
+        float up = hy > 0. ? exp(-hy/rayLen)*(.08+1.5*ray*ray*ray) + exp(-hy*1.3)*.22 : 0.;
+        float down = hy <= 0. ? exp(hy*1.4)*.3 : 0.;
+        float edge = exp(-abs(hy)*1.7)*.38;                       // 底边一道较亮但很细的边
+        float topFade = smoothstep(${AUR_UP.toFixed(1)}, ${(AUR_UP * .45).toFixed(1)}, hy);
+        float fadeX = smoothstep(0.,.12,x)*smoothstep(1.,.88,x);
+        float breathe = .8 + .2*n1(x*6.+uTime*.15);
+        float patchy = .12 + .88*smoothstep(.2, .78, n1(x*9.+uSeed*17.+uTime*.04)*.7 + n1(x*23.-uSeed*5.)*.3);   // 沿着光带忽明忽暗、有断口
+        vec3 c = mix(vec3(.45,.95,1.), uCol, smoothstep(-.3, 2.5, hy));
+        c = mix(c, uCol*vec3(.4,.5,1.15), smoothstep(3., 16., hy));
+        gl_FragColor = vec4(c*(up+down+edge)*topFade*fadeX*breathe*patchy*uAmp*1.1, 1.); }` });
+  auroraMats.push(mat);
+  const m = new THREE.Mesh(geo, mat); scene.add(m); return m;
+}
+makeAurora(0.0, 12, 17, -170, 0x1f7bff, 460);
+makeAurora(2.6, 15, 14, -185, 0x18d2ec, 480);
+makeAurora(4.4, 24, 9, -205, 0x2b63ff, 420, .55);
+
+// 雪山：低多边形 + 白色雪顶
+{
+  // 每座山 = 主峰 + 1~2 个肩峰；顶点逐个扰动、山尖歪斜，雪线按面片高低参差，避免规整金字塔
+  // 不吃场景雾、不靠灯：受光面/背光面颜色直接烘进顶点色，远近用色深区分（亮蓝受光面 + 深蓝背光面）
+  const mtnMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  const LIGHT = new THREE.Vector3(-.55, .55, .63).normalize();
+  const ground = -4.7;
+  const cSnow = new THREE.Color(0xb7c8ee), cSnowShade = new THREE.Color(0x6681c2);
+  function rockyPeak(h, r, bodyHex, dim) {
+    const seg = 7 + ((Math.random() * 4) | 0), lv = 5;
+    const geo = new THREE.ConeGeometry(r, h, seg, lv);
+    const p = geo.attributes.position, jit = new Map();
+    const tipX = rand(-.22, .22) * r, tipZ = rand(-.15, .15) * r;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const key = x.toFixed(3) + ',' + y.toFixed(3) + ',' + z.toFixed(3);
+      if (!jit.has(key)) jit.set(key, [rand(.68, 1.22), rand(-.07, .07) * h, rand(-.25, .25)]);
+      const [kr, dy, da] = jit.get(key);
+      const hn = (y + h / 2) / h;                       // 0 = 山脚, 1 = 山尖
+      if (hn > .999) { p.setXYZ(i, tipX, y, tipZ); continue; }
+      const a = Math.atan2(z, x) + da / seg * 2, rr = Math.hypot(x, z) * kr;
+      p.setXYZ(i, Math.cos(a) * rr + tipX * hn, y + (hn > .02 ? dy * (1 - hn * .4) : 0), Math.sin(a) * rr + tipZ * hn);
+    }
+    const g = geo.toNonIndexed(); g.rotateY(rand(0, 6.28));
+    const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), nrm = new THREE.Vector3();
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+    const body = { lit: new THREE.Color(bodyHex[0]), dark: new THREE.Color(bodyHex[1]) }, tmp = new THREE.Color();
+    const snowPhase = rand(0, 6), snowBase = rand(.76, .88);
+    for (let f = 0; f < pos.count; f += 3) {
+      let cy = 0, cx = 0, cz = 0; for (let k = 0; k < 3; k++) { cx += pos.getX(f + k); cy += pos.getY(f + k); cz += pos.getZ(f + k); }
+      cx /= 3; cy /= 3; cz /= 3;
+      const hn = (cy + h / 2) / h, ang = Math.atan2(cz, cx);
+      const line = snowBase + .1 * Math.sin(ang * 3 + snowPhase) + rand(-.09, .09);   // 参差雪线 + 往下的雪舌
+      const snow = hn > line || (hn > line - .16 && Math.random() < .3);
+      va.fromBufferAttribute(pos, f); vb.fromBufferAttribute(pos, f + 1); vc.fromBufferAttribute(pos, f + 2);
+      nrm.subVectors(vc, vb).cross(vb.clone().sub(va)).normalize(); if (nrm.y < 0) nrm.negate();
+      const lit = THREE.MathUtils.clamp(nrm.dot(LIGHT), 0, 1);
+      if (snow) tmp.copy(cSnowShade).lerp(cSnow, Math.pow(lit, .7));
+      else tmp.copy(body.dark).lerp(body.lit, Math.pow(lit, .8));
+      tmp.multiplyScalar(rand(.93, 1.05) * dim);
+      for (let k = 0; k < 3; k++) col.set([tmp.r, tmp.g, tmp.b], (f + k) * 3);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    return g;
+  }
+  // 布局：雪地只铺到树下光环后沿（z≈-10），往后直接是松林和雪山，地平线落在光环上沿。
+  // 雪地边缘在镜头里的俯角是固定的；山脚埋到这条线以下，山尖按俯角给，远近山都卡在同一条地平线上。
+  const CAM_Y = 2.28, CAM_Z = 22, EDGE_Z = -10;
+  const EDGE_TAN = (CAM_Y - ground) / (CAM_Z - EDGE_Z);
+  const lineY = z => CAM_Y - (CAM_Z - z) * EDGE_TAN;            // 该深度上“地平线”对应的高度
+  const peakY = (z, deg) => CAM_Y - (CAM_Z - z) * Math.tan(deg * Math.PI / 180);
+  function mountain(x, z, deg, far) {
+    const bodyHex = far ? [0x2c4f9c, 0x12224f] : [0x3b66bd, 0x172c66], dim = far ? .5 : .68;
+    const base = lineY(z) - 2, h = peakY(z, deg) - base;
+    const parts = [[0, 0, h, h * rand(.75, 1.0)]];
+    const nShoulder = 1 + (Math.random() < .6 ? 1 : 0);
+    for (let s = 0; s < nShoulder; s++) { const side = (s ? -1 : 1) * (Math.random() < .5 ? 1 : -1); const hh = h * rand(.8, .93); parts.push([side * h * rand(.35, .6), rand(-2, 3), hh, hh * rand(.8, 1.05)]); }
+    parts.forEach(([dx, dz, hh, rr]) => {
+      const m = new THREE.Mesh(rockyPeak(hh, rr, bodyHex, dim), mtnMat);
+      m.position.set(x + dx, base + hh / 2, z + dz); scene.add(m);
+    });
+  }
+  for (let i = 0; i < 24; i++) mountain(rand(-150, 150), rand(-135, -95), rand(1.5, 5), true);
+  for (let i = 0; i < 22; i++) mountain(rand(-90, 90), rand(-75, -40), rand(4.5, 8.5), false);
+  // 光环后面一排松林（带一点雪），地平线就是它们的根部
+  const pineGeo = new THREE.ConeGeometry(1, 3, 7, 3); pineGeo.translate(0, 1.5, 0);
+  { const pp = pineGeo.attributes.position; for (let i = 0; i < pp.count; i++) { const y = pp.getY(i); const k = y > .1 && y < 2.9 ? (Math.round(y) % 2 ? 1.18 : .82) : 1; pp.setX(i, pp.getX(i) * k); pp.setZ(i, pp.getZ(i) * k); } pineGeo.computeVertexNormals(); }
+  const pine = new THREE.InstancedMesh(pineGeo, new THREE.MeshStandardMaterial({ color: 0x0c1a3c, roughness: 1, flatShading: true }), 900);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < 900; i++) {
+    const z = rand(-34, EDGE_Z - .5), x = rand(-90, 90), s = rand(.2, .45) * (1 + (EDGE_Z - z) * .03);
+    m4.compose(new THREE.Vector3(x, ground - .2, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand(0, 6)), new THREE.Vector3(s * .62, s, s * .62));
+    pine.setMatrixAt(i, m4);
+  }
+  scene.add(pine);
+  // 雪地：靠雪山的远处是一片发白的雪，往镜头方向渐变成黑；斑驳的雪痕 + 细碎反光，不受灯光影响（不会被照成白天）
+  const snowGround = new THREE.Mesh(new THREE.PlaneGeometry(400, 60), new THREE.ShaderMaterial({ fog: false,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float uTime; varying vec3 vW;
+      float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+      float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
+      void main(){
+        float far = smoothstep(9., -10., vW.z);                 // 1 = 靠雪山, 0 = 镜头前
+        float side = 1. - smoothstep(30., 75., abs(vW.x))*.35;
+        float m = vn(vW.xz*.32)*.6 + vn(vW.xz*1.3)*.4;          // 斑驳的雪痕
+        vec3 snow = vec3(.13,.18,.33) * (.7 + .6*m);
+        vec3 c = mix(vec3(.002,.004,.01), snow, pow(far, 1.5)) * side;
+        vec2 cell = floor(vW.xz*26.);                           // 细碎反光
+        float sp = step(.9965, h2(cell)) * (.5+.5*sin(uTime*(1.5+h2(cell+3.)*4.)+h2(cell+7.)*40.));
+        c += vec3(.75,.85,1.) * sp * (.25 + .75*far);
+        gl_FragColor = vec4(c, 1.); }` }));
+  snowGround.rotation.x = -Math.PI / 2; snowGround.position.set(0, ground, EDGE_Z + 30); scene.add(snowGround); groundMat = snowGround.material;
+  // 雪面上零星的反光点
+  {
+    const n = 2200, pos = new Float32Array(n * 3), sd = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = rand(0, 6.283), r = 5.5 + Math.pow(Math.random(), .8) * 40; let z = Math.sin(a) * r * .6; if (z < EDGE_Z + .3) z = rand(EDGE_Z + .3, 4); pos.set([Math.cos(a) * r, ground + .03, z], i * 3); sd[i] = Math.random(); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+    groundGlintMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: { value: 0 }, uPR: { value: PR } },
+      vertexShader: `attribute float aSeed; uniform float uTime; uniform float uPR; varying float vA;
+        void main(){ vA = .25 + .75*pow(.5+.5*sin(uTime*(1.+aSeed*3.)+aSeed*60.), 6.); vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=(1.+aSeed*1.4)*uPR*(16./-mv.z)+.6; gl_Position=projectionMatrix*mv; }`,
+      fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vec3(.85,.92,1.)*vA*.55, smoothstep(.5,.1,d)); }` });
+    scene.add(new THREE.Points(g, groundGlintMat));
+  }
+}
+
+// ================= 圣诞树 =================
+const H = 10, R = 4.3, BASE = -4.6;
+const envR = y => Math.max(0, 1 - (y - BASE) / H) * R;
+const group = new THREE.Group(); scene.add(group);
+const uniforms = { uMix: { value: 0 }, uTime: { value: 0 }, uPR: { value: PR } };
+
+// --- 1. 层叠的绿色枝层（锯齿边、下垂） ---
+const TIERS = [];
+let tierMat, tierMesh;
+{
+  const geos = [], N = 10;
+  for (let k = 0; k < N; k++) {
+    const yb = BASE + 0.75 + k * 0.93, ht = 2.25 - k * 0.09, rb = envR(yb) * 1.1 + 0.2;
+    TIERS.push({ yb, ht, rb });
+    const g = new THREE.ConeGeometry(rb, ht, 36, 6, true);
+    const p = g.attributes.position, col = [];
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const t = (y + ht / 2) / ht, a = Math.atan2(z, x);
+      const jag = 1 + (0.13 * Math.abs(Math.sin(a * 7 + k * 1.7)) + 0.05 * Math.sin(a * 17 + k)) * (1 - t);
+      x *= jag; z *= jag;
+      if (t < 0.02) y -= 0.28 * Math.abs(Math.sin(a * 7 + k * 1.7));
+      p.setXYZ(i, x, y + yb + ht / 2, z);
+      const s = 0.75 + 0.35 * (1 - t) * Math.abs(Math.sin(a * 7 + k * 1.7)) + 0.08 * Math.sin(a * 23 + y * 9);
+      const c = new THREE.Color().setHSL(0.37 + 0.02 * Math.sin(a * 5 + k), 0.7, 0.085 * s);
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geos.push(g.toNonIndexed());
+  }
+  const merged = mergeGeometries(geos); merged.computeVertexNormals();
+  tierMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: .8, side: THREE.DoubleSide, envMap: envTex, envMapIntensity: .08, transparent: true, opacity: 1 });
+  tierMesh = new THREE.Mesh(merged, tierMat); group.add(tierMesh);
+}
+// 树干
+const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.07, .13, 3, 8), new THREE.MeshStandardMaterial({ color: 0x1c140e, roughness: .9 }));
+trunk.position.y = BASE + 1.5; group.add(trunk);
+
+// --- 2. 针叶粒子：合树时是毛茸茸的绿色针叶，绽放时变成满天白色闪点 ---
+const NEEDLE = 28000;
+{
+  const pT = new Float32Array(NEEDLE * 3), pS = new Float32Array(NEEDLE * 3), nrm = new Float32Array(NEEDLE * 3), sd = new Float32Array(NEEDLE), sz = new Float32Array(NEEDLE), tint = new Float32Array(NEEDLE * 3);
+  for (let i = 0; i < NEEDLE; i++) {
+    const tr = TIERS[(Math.random() * TIERS.length) | 0];
+    const t = Math.pow(Math.random(), 0.8), a = Math.random() * Math.PI * 2;
+    const jag = 1 + 0.13 * Math.abs(Math.sin(a * 7)) * (1 - t);
+    const r = tr.rb * (1 - t) * jag * rand(0.9, 1.04) + 0.04;
+    const y = tr.yb + t * tr.ht - (t < .08 ? rand(0, .22) : 0);
+    pT.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3);
+    nrm.set([Math.cos(a), 0.45, Math.sin(a)], i * 3);
+    const s = new THREE.Vector3().randomDirection().multiplyScalar(1.5 + 6.8 * Math.pow(Math.random(), .45));
+    s.y = s.y * .92 + 0.6; pS.set([s.x, s.y, s.z], i * 3);
+    sd[i] = Math.random(); sz[i] = Math.random() < 0.06 ? rand(2.2, 3.4) : rand(0.8, 1.7);
+    const tc = Math.random(); const c = tc < .78 ? [1, 1, 1] : tc < .88 ? [1, .85, .6] : tc < .94 ? [.7, .85, 1] : [1, .6, .65];
+    tint.set(c, i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pT, 3)); g.setAttribute('aScat', new THREE.BufferAttribute(pS, 3));
+  g.setAttribute('aN', new THREE.BufferAttribute(nrm, 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+  g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1)); g.setAttribute('aTint', new THREE.BufferAttribute(tint, 3));
+  const mat = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec3 aScat; attribute vec3 aN; attribute float aSeed; attribute float aSize; attribute vec3 aTint;
+      uniform float uMix; uniform float uTime; uniform float uPR; varying vec3 vC; varying float vA;
+      void main(){
+        float f = smoothstep(0.,1., clamp(uMix*1.5 - aSeed*.5, 0., 1.));
+        vec3 p = mix(position, aScat, f);
+        p += f*vec3(sin(uTime*.35+aSeed*40.), cos(uTime*.3+aSeed*31.), sin(uTime*.33+aSeed*17.))*.25;
+        vec3 wn = normalize(mat3(modelMatrix)*aN);
+        float lit = .35 + .9*max(0., dot(wn, normalize(vec3(.4,.6,1.)))) ;
+        vec3 green = mix(vec3(.03,.20,.09), vec3(.10,.42,.18), aSeed)*lit;
+        if (aSeed > .95) green = vec3(.45,.68,.40)*lit;
+        float tw = .55+.45*sin(uTime*(1.5+aSeed*4.)+aSeed*70.);
+        vec3 spark = aTint * (aSeed > .8 ? (.75 + .7*tw) : (.35 + .35*tw));
+        vC = mix(green, spark, f);
+        float keep = step(.68, fract(aSeed*7.31));
+        vA = mix(.95, .95*keep, f);
+        vec4 mv = modelViewMatrix*vec4(p,1.);
+        gl_PointSize = aSize*uPR*mix(4.4, 1.5+aSize*.7, f)*(18./-mv.z);
+        gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vC, vA*smoothstep(.5,.15,d)); }` });
+  group.add(new THREE.Points(g, mat));
+}
+
+// --- 3. 螺旋灯带：合树时是金色珠串，绽放后保留成一圈圈白光（看得出圆锥） ---
+const SPIRAL_TURNS = 6.5, spiralAt = (u, out = 1) => { const y = BASE + 0.9 + u * (H - 1.5); const a = u * Math.PI * 2 * SPIRAL_TURNS; const r = (envR(y) * 1.12 + .22) * out; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); };
+{
+  const n = 5200, pos = new Float32Array(n * 3), sd = new Float32Array(n), us = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const u = i / n; const v = spiralAt(u); pos.set([v.x + rand(-.05, .05), v.y + rand(-.05, .05), v.z + rand(-.05, .05)], i * 3); sd[i] = Math.random(); us[i] = u; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1)); g.setAttribute('aU', new THREE.BufferAttribute(us, 1));
+  const mat = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute float aSeed; attribute float aU; uniform float uMix; uniform float uTime; uniform float uPR; varying vec3 vC;
+      void main(){ vec3 p = position; p.xz *= 1.0 + uMix*.18;
+        float run = .5+.5*sin(aU*120. - uTime*3.);
+        vC = mix(vec3(1.,.8,.45)*(.12+.5*run), vec3(.92,.96,1.)*(.95+1.15*run), uMix);
+        vec4 mv = modelViewMatrix*vec4(p,1.); gl_PointSize = (1.2+aSeed*1.2)*uPR*(20./-mv.z)*(1.+uMix*.7); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vC; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(vC, smoothstep(.5,0.,d)); }` });
+  const sp = new THREE.Points(g, mat); sp.renderOrder = 5; group.add(sp);
+}
+const BEADS = 360;
+const beadMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(.095, 12, 10), new THREE.MeshStandardMaterial({ color: 0xffd27a, metalness: 1, roughness: .2, envMap: envTex, envMapIntensity: 1.4, emissive: 0x3a2200 }), BEADS);
+group.add(beadMesh);
+
+// --- 4. 彩球、挂件小礼物、树下礼物堆 ---
+const items = [];
+const ballMats = [
+  new THREE.MeshStandardMaterial({ color: 0xc8141e, metalness: .85, roughness: .18, envMap: envTex, envMapIntensity: .65 }),
+  new THREE.MeshStandardMaterial({ color: 0xf0b93a, metalness: 1, roughness: .15, envMap: envTex, envMapIntensity: .75 }),
+  new THREE.MeshStandardMaterial({ color: 0xdfe6f2, metalness: 1, roughness: .12, envMap: envTex, envMapIntensity: .7 }),
+  new THREE.MeshStandardMaterial({ color: 0x2a74d8, metalness: .85, roughness: .18, envMap: envTex, envMapIntensity: .65 }),
+  new THREE.MeshStandardMaterial({ color: 0xff7fa8, metalness: .7, roughness: .25, envMap: envTex, envMapIntensity: .6 }),
+];
+const ballGeo = new THREE.SphereGeometry(1, 20, 14);
+const scatterPos = (rMin, rMax) => { const v = new THREE.Vector3().randomDirection().multiplyScalar(rand(rMin, rMax)); v.y = v.y * .88 + .7; v.z *= .8; return v; };
+function onTree(outer = 1.0) { const y = BASE + 1.1 + Math.pow(Math.random(), 1.15) * (H - 2.0); const a = Math.random() * 6.283; const r = envR(y) * 1.08 * outer + .2; return new THREE.Vector3(Math.cos(a) * r, y - .15, Math.sin(a) * r); }
+ballMats.forEach((m, mi) => {
+  const cnt = mi === 4 ? 30 : 52;
+  const mesh = new THREE.InstancedMesh(ballGeo, m, cnt); group.add(mesh);
+  for (let i = 0; i < cnt; i++) items.push({ mesh, idx: i, tree: onTree(), scat: scatterPos(3, 8), seed: Math.random(), spin: rand(-1, 1), s: rand(.17, .3) });
+});
+function giftTex(base, ribbon) {
+  return canvasTex(128, 128, (g) => {
+    g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 128; i += 16) g.fillRect(i, 0, 8, 128);
+    g.fillStyle = ribbon; g.fillRect(54, 0, 20, 128); g.fillRect(0, 54, 128, 20);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(56, 0, 4, 128); g.fillRect(0, 56, 128, 4);
+  });
+}
+const giftGeo = new RoundedBoxGeometry(1, 1, 1, 2, .06);
+const giftKinds = [['#c4161f', '#f2c14e'], ['#f2f2f2', '#c4161f'], ['#13a39a', '#e8434b'], ['#1f7a3e', '#f2c14e'], ['#b8143a', '#ffffff']];
+giftKinds.forEach(([b, r]) => {
+  const mat = new THREE.MeshStandardMaterial({ map: giftTex(b, r), roughness: .45, metalness: .1, envMap: envTex, envMapIntensity: .5 });
+  const cnt = 28, mesh = new THREE.InstancedMesh(giftGeo, mat, cnt); group.add(mesh);
+  for (let i = 0; i < cnt; i++) {
+    let tree, s;
+    if (i < 18) {
+      const a = rand(0, 6.283), rr = rand(1.0, 4.7); s = rand(.5, 1.05);
+      tree = new THREE.Vector3(Math.cos(a) * rr, BASE + s / 2, Math.sin(a) * rr);
+      if (Math.random() < .25) { s *= .7; tree.y = BASE + 0.62 + s / 2; }
+    } else { tree = onTree(1.02); s = rand(.22, .32); }
+    items.push({ mesh, idx: i, tree, scat: scatterPos(3, 7.8), seed: Math.random(), spin: rand(-1.2, 1.2), s, gift: true, rotY: rand(0, 6.283) });
+  }
+});
+
+// --- 5. 顶部星星 + 光晕 ---
+const starShape = new THREE.Shape();
+for (let i = 0; i < 10; i++) { const r = i % 2 ? .3 : .72, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r) : starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: .16, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 2 }); starGeo.center();
+const star = new THREE.Mesh(starGeo, new THREE.MeshStandardMaterial({ color: 0xffd878, emissive: 0xffc040, emissiveIntensity: 1.6, metalness: .7, roughness: .25, envMap: envTex }));
+star.position.set(0, BASE + H + .35, 0); scene.add(star);
+const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,240,200,1)', 'rgba(255,190,90,.35)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+starGlow.scale.setScalar(4.2); starGlow.position.copy(star.position); scene.add(starGlow);
+
+// --- 6. 树下暖光圆盘 + 金色圆环 ---
+const groundGlow = new THREE.Mesh(new THREE.CircleGeometry(6.5, 64), new THREE.MeshBasicMaterial({ map: glowTex('rgba(255,214,150,.95)', 'rgba(255,170,90,.32)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+groundGlow.rotation.x = -Math.PI / 2; groundGlow.position.y = BASE + .02; scene.add(groundGlow);
+const ring = new THREE.Mesh(new THREE.RingGeometry(5.0, 5.06, 128), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: .4, side: THREE.DoubleSide, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = BASE + .03; scene.add(ring);
+const ring2 = new THREE.Mesh(new THREE.RingGeometry(5.5, 5.53, 128), new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false }));
+ring2.rotation.x = -Math.PI / 2; ring2.position.y = BASE + .03; scene.add(ring2);
+
+// --- 7. 绽放时环绕的青色极光丝带 ---
+const swirlMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: { value: 0 }, uOp: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader: `uniform float uTime; uniform float uOp; varying vec2 vUv;
+    void main(){ float y=abs(vUv.y-.5)*2.; float core=exp(-y*y*14.); float halo=exp(-y*3.);
+      float flow=.55+.45*sin(vUv.x*60.-uTime*2.)*sin(vUv.x*13.+uTime);
+      float fade=smoothstep(0.,.15,vUv.x)*smoothstep(1.,.8,vUv.x);
+      vec3 c = vec3(.15,.75,1.)*halo*.4 + vec3(.75,1.,1.)*core*.6;
+      gl_FragColor=vec4(c*flow*fade*uOp,1.); }` });
+let swirl;
+{
+  const seg = 300, geo = new THREE.PlaneGeometry(1, 1, seg, 1), p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i) + .5, side = p.getY(i) > 0 ? 1 : -1;
+    const a = u * Math.PI * 2.6 - 1.2, r = 7.6 - u * 2.2;
+    const y = -2 + u * 9 + Math.sin(u * 7) * 1.2;
+    p.setXYZ(i, Math.cos(a) * r, y + side * .5, Math.sin(a) * r);
+  }
+  swirl = new THREE.Mesh(geo, swirlMat); swirl.rotation.z = -.35; scene.add(swirl);
+}
+
+// --- 8. 飘雪：一直在下，近处是大雪片、远处是细小的点（点径按真实透视算） ---
+const uProj = { value: 1 };
+const SN = 5200, snowPos = new Float32Array(SN * 3), snowSd = new Float32Array(SN), snowSz = new Float32Array(SN);
+for (let i = 0; i < SN; i++) {
+  snowPos.set([rand(-30, 30), rand(-4.6, 24), rand(-32, 18.5)], i * 3); snowSd[i] = Math.random();
+  const k = Math.random(); snowSz[i] = k < .55 ? rand(.05, .08) : k < .88 ? rand(.08, .13) : rand(.13, .2);
+}
+const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+snowGeo.setAttribute('aSeed', new THREE.BufferAttribute(snowSd, 1)); snowGeo.setAttribute('aSize', new THREE.BufferAttribute(snowSz, 1));
+scene.add(new THREE.Points(snowGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPR: uniforms.uPR, uProj },
+  vertexShader: `attribute float aSeed; attribute float aSize; uniform float uPR; uniform float uProj; varying float vA; varying float vPx;
+    void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); float px = aSize*uProj*uPR/(-mv.z);
+      vPx = clamp(px, 1.2*uPR, 30.*uPR); gl_PointSize = vPx;
+      vA = (px > 10.*uPR ? .6 : .85) * (.65 + .35*aSeed) * smoothstep(1.5, 4., -mv.z);
+      gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `varying float vA; varying float vPx; void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard;
+    float edge = smoothstep(.5, .5-min(.4, 2.5/vPx), d); gl_FragColor=vec4(vec3(.9,.95,1.)*(.8+.2*smoothstep(.5,0.,d)), vA*edge); }` })));
+
+const ORBS = 6000;
+// --- 9. 绽放后的“满天白点”：近大远小、层次分明（画面里最显眼的那层） ---
+// 粒子散在树周围一个很大的体积里（最近离镜头约 6、最远约 40），点径按真实透视算：近处是大而柔的圆点，远处是细碎的小点
+{
+  const n = ORBS, pos = new Float32Array(n * 3), sd = new Float32Array(n), sz = new Float32Array(n), tint = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const v = new THREE.Vector3().randomDirection().multiplyScalar(1 + 7.8 * Math.pow(Math.random(), .5));   // 球形，越往外越稀
+    v.y = Math.max(v.y * .95 + .8, -4.4);
+    pos.set([v.x, v.y, v.z], i * 3);
+    sd[i] = Math.random();
+    const k = Math.random(); sz[i] = k < .55 ? rand(.035, .06) : k < .88 ? rand(.06, .1) : rand(.1, .16);   // 世界尺寸
+    const tc = Math.random(); tint.set(tc < .82 ? [1, 1, 1] : tc < .9 ? [.78, .88, 1] : tc < .95 ? [1, .86, .9] : [1, .9, .7], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1)); g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1)); g.setAttribute('aTint', new THREE.BufferAttribute(tint, 3));
+  const mat = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uProj }, transparent: true, depthWrite: false,
+    vertexShader: `attribute float aSeed; attribute float aSize; attribute vec3 aTint; uniform float uMix; uniform float uTime; uniform float uPR; uniform float uProj;
+      varying vec3 vC; varying float vA; varying float vPx;
+      void main(){
+        float f = smoothstep(0.,1., clamp(uMix*1.6 - .35 - aSeed*.45, 0., 1.));
+        vec3 p = position;
+        // 跟着树一起慢转，只轻轻浮动
+        p += vec3(sin(uTime*.3+aSeed*40.), cos(uTime*.27+aSeed*23.), sin(uTime*.25+aSeed*11.))*.22;
+        p *= mix(.35, 1., f);                                         // 从树心向外绽开
+        vec4 mv = modelViewMatrix*vec4(p,1.);
+        float px = aSize*uProj*uPR/(-mv.z);
+        vPx = min(px, 26.*uPR);
+        gl_PointSize = vPx + 1.;
+        float tw = .75+.25*sin(uTime*(1.2+aSeed*3.)+aSeed*50.);
+        vC = aTint*(.86+.14*tw);
+        vA = f*(px > 9.*uPR ? .72 : .92)*tw;                           // 最近的大圆点稍透明，不挡主体
+        gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vC; varying float vA; varying float vPx;
+      void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard;
+        float edge = smoothstep(.5, .5-min(.35, 2.2/vPx), d);         // 小点实心、大点边缘柔一点
+        float core = .75 + .25*smoothstep(.5,.0,d);
+        gl_FragColor=vec4(vC*core, vA*edge); }` });
+  orbMat = mat;
+  const orbs = new THREE.Points(g, mat); orbs.renderOrder = 4; group.add(orbs);
+}
+
+// ================= 照片（回忆相册） =================
+const cards = [];
+// 相框按照片长宽比做：照片面积保持约 1（竖 3:4 ≈ .87×1.15），银边宽度各边一致；同一比例共用几何体和卡背
+const cardKit = new Map();
+function kitFor(ar) {
+  ar = THREE.MathUtils.clamp(ar, .5, 2);
+  const key = ar.toFixed(2);
+  if (cardKit.has(key)) return cardKit.get(key);
+  const w = Math.sqrt(ar), h = 1 / Math.sqrt(ar);
+  const bw = 512, bh = Math.round(512 / ar);
+  const back = canvasTex(bw, bh, (g) => {
+    const r = g.createRadialGradient(bw / 2, bh * .45, 30, bw / 2, bh / 2, Math.max(bw, bh) * .7); r.addColorStop(0, '#2a2118'); r.addColorStop(1, '#0d0a08');
+    g.fillStyle = r; g.fillRect(0, 0, bw, bh);
+    g.strokeStyle = 'rgba(214,190,140,.55)'; g.lineWidth = 3; g.strokeRect(34, 34, bw - 68, bh - 68);
+    // 线条雪花（浅米色），不用 emoji，避免变成彩色图标
+    g.strokeStyle = 'rgba(236,226,205,.92)'; g.lineCap = 'round'; g.lineWidth = 7; g.translate(bw / 2, bh / 2);
+    for (let k = 0; k < 6; k++) { g.rotate(Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -78);
+      g.moveTo(0, -40); g.lineTo(-20, -60); g.moveTo(0, -40); g.lineTo(20, -60); g.moveTo(0, -62); g.lineTo(-12, -76); g.moveTo(0, -62); g.lineTo(12, -76); g.stroke(); }
+  });
+  const kit = {
+    frame: new RoundedBoxGeometry(w + .24, h + .24, .16, 4, .065),
+    lip: new THREE.PlaneGeometry(w + .07, h + .07),
+    photo: new THREE.PlaneGeometry(w, h),
+    backMat: new THREE.MeshStandardMaterial({ map: back, metalness: .4, roughness: .35, envMap: envTex, envMapIntensity: .5 }),
+  };
+  cardKit.set(key, kit); return kit;
+}
+// 银色亮面：高反射的抛光银 + 清漆层，倒角处能接到环境高光；照片四周一圈深色内衬，衬出“银框”的亮
+const frameMat = new THREE.MeshPhysicalMaterial({ color: 0xf4f6fa, metalness: 1, roughness: .07, envMap: envTex, envMapIntensity: 1.55, clearcoat: 1, clearcoatRoughness: .04 });
+const lipMat = new THREE.MeshStandardMaterial({ color: 0x0b0d12, metalness: .6, roughness: .35, envMap: envTex, envMapIntensity: .4 });
+const PH_ICONS = ['🎄', '🎁', '⛄', '🦌', '🔔', '🧦', '⭐', '🎅', '❄️', '🍪'];
+function placeholderTex(i) {
+  return canvasTex(512, 512, (g) => {
+    const hu = [350, 28, 150, 205, 265, 190, 45, 0, 125, 230][i % 10];
+    const r = g.createRadialGradient(256, 210, 20, 256, 256, 380); r.addColorStop(0, `hsl(${hu} 65% 70%)`); r.addColorStop(1, `hsl(${hu} 55% 26%)`);
+    g.fillStyle = r; g.fillRect(0, 0, 512, 512);
+    g.font = '230px "Apple Color Emoji","Segoe UI Emoji"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PH_ICONS[i % 10], 256, 236);
+    g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '600 30px "PingFang SC"'; g.fillText('拖入你的照片', 256, 440);
+  });
+}
+// 整张照片按原比例画进贴图（长边 1024），不裁切；相框随比例变
+function photoTex(img) {
+  const L = 1024, ar = img.width / img.height, w = ar >= 1 ? L : Math.round(L * ar), h = ar >= 1 ? Math.round(L / ar) : L;
+  const t = canvasTex(w, h, (g) => { g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, w, h); });
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.userData.ar = ar; return t;
+}
+function setCardShape(card, ar) {
+  const k = kitFor(ar);
+  card.frame.geometry = k.frame; card.lip.geometry = k.lip; card.photo.geometry = k.photo;
+  card.back.geometry = k.lip; card.back.material = k.backMat;
+}
+function makeCard(tex, ar = 1) {
+  const i = cards.length;
+  const g = new THREE.Group();
+  const k = kitFor(ar);
+  const fr = new THREE.Mesh(k.frame, frameMat); g.add(fr);
+  const pm = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xd8d8d8 });
+  const lip = new THREE.Mesh(k.lip, lipMat); lip.position.z = .0815; g.add(lip);
+  const f = new THREE.Mesh(k.photo, pm); f.position.z = .083; g.add(f);
+  const b = new THREE.Mesh(k.lip, k.backMat); b.position.z = -.0815; b.rotation.y = Math.PI; g.add(b);   // 背面：深色卡背 + 雪花，翻转时看得到
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,236,200,.35)', 'rgba(255,210,150,.08)'), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  halo.scale.setScalar(2.6); g.add(halo);
+  const a = i * 2.39996 + .4, rr = 6.4 + (i % 3) * .55, y = BASE + 1.8 + ((i * 0.61) % 1) * 6.2;
+  const card = { g, frame: fr, lip, photo: f, back: b, photoMat: pm, halo, tree: new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr), scat: scatterPos(3, 6.8), seed: Math.random(), pick: 0, pk: 0 };
+  group.add(g); cards.push(card); return card;
+}
+const PLACEHOLDERS = 10;
+for (let i = 0; i < PLACEHOLDERS; i++) makeCard(placeholderTex(i));
+let userPhotos = 0;
+function addPhoto(img) {
+  const tex = photoTex(img), ar = tex.userData.ar;
+  if (userPhotos < PLACEHOLDERS) { const c = cards[userPhotos]; c.photoMat.map.dispose(); c.photoMat.map = tex; c.photoMat.needsUpdate = true; setCardShape(c, ar); } else makeCard(tex, ar);
+  userPhotos++;
+}
+function loadFiles(files) { [...files].filter(f => f.type.startsWith('image/')).forEach(f => { const img = new Image(); img.onload = () => addPhoto(img); img.src = URL.createObjectURL(f); }); }
+// 读“照片/”目录（含一层子文件夹，如链接进来的视频项目照片素材），按文件名顺序依次放进相框
+async function listPhotos(dir, depth = 0) {
+  const r = await fetch(dir).catch(() => null); if (!r || !r.ok) return [];
+  const html = await r.text(), out = [];
+  for (const m of html.matchAll(/href="([^"?#]+)"/gi)) {
+    const h = m[1]; if (h.startsWith('.') || h.startsWith('/')) continue;
+    if (/\.(?:jpe?g|png|webp|gif)$/i.test(h)) out.push(dir + h);
+    else if (h.endsWith('/') && depth < 1) out.push(...await listPhotos(dir + h, depth + 1));
+  }
+  return out;
+}
+listPhotos('照片/').then(urls => urls.reduce((p, u) => p.then(() => new Promise(res => {
+  const img = new Image(); img.onload = () => { addPhoto(img); res(); }; img.onerror = res; img.src = u;
+})), Promise.resolve()));
+const fileIn = document.getElementById('file');
+fileIn.onchange = e => loadFiles(e.target.files);
+document.getElementById('bAlbum').onclick = () => fileIn.click();
+const drop = document.getElementById('drop');
+addEventListener('dragover', e => { e.preventDefault(); drop.style.display = 'flex'; });
+addEventListener('dragleave', e => { if (e.target === drop) drop.style.display = 'none'; });
+addEventListener('drop', e => { e.preventDefault(); drop.style.display = 'none'; loadFiles(e.dataTransfer.files); });
+
+// ================= UI：倒计时 / 名字 / 状态 =================
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+function tickCountdown() {
+  const now = new Date(); let xmas = new Date(now.getFullYear(), 11, 25);
+  if (now >= new Date(now.getFullYear(), 11, 26)) xmas = new Date(now.getFullYear() + 1, 11, 25);
+  let s = Math.max(0, Math.floor((xmas - now) / 1000));
+  $('cdD').textContent = pad(Math.floor(s / 86400)); s %= 86400;
+  $('cdH').textContent = pad(Math.floor(s / 3600)); s %= 3600;
+  $('cdM').textContent = pad(Math.floor(s / 60)); $('cdS').textContent = pad(s % 60);
+}
+tickCountdown(); setInterval(tickCountdown, 1000);
+// 祝福名字：网址里带 ?name=xxx 优先，其次是上次在页面里改过的名字
+try { const q = new URLSearchParams(location.search).get('name'), n = q || localStorage.getItem('xmas-name'); if (n) $('who').textContent = n.trim().slice(0, 12); } catch {}
+$('editName').onclick = () => { const n = prompt('写上要祝福的名字', $('who').textContent); if (n && n.trim()) { $('who').textContent = n.trim().slice(0, 12); try { localStorage.setItem('xmas-name', n.trim().slice(0, 12)); } catch {} } };
+$('guideBtn').onclick = () => { const g = $('guide'); g.style.display = g.style.display === 'block' ? 'none' : 'block'; };
+$('pc').textContent = (NEEDLE + 5200 + 1600 + SN + ORBS).toLocaleString();
+
+
+// ================= 雪橇与驯鹿模块（移植自雪夜来信） =================
+const reindeerModule=(()=>{
+// All dimensions are local. Forward +X, upright +Y, gait phase in radians.
+function createReindeer(THREE) {
+  const T=THREE, root=new T.Group(), trunk=new T.Group();
+  root.name='Winter reindeer'; root.add(trunk); trunk.scale.x=.83;
+  const geo=new T.SphereGeometry(1,24,16);
+  function material(color, extra={}) {return new T.MeshStandardMaterial({color,roughness:.93,...extra});}
+  const fur=material(0x886045), pale=material(0xbca58a), dark=material(0x4e382e), hoof=material(0x322b28), hide=material(0x57372a), brass=material(0xb59960,{metalness:.56,roughness:.43}), black=material(0x221d19,{roughness:.44});
+  // Deterministic micro-grain with short, tapered guard hairs. Seamless, offline texture.
+  const N=128, data=new Uint8Array(N*N*4);let seed=91;
+  function rng(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296;}
+  for(let i=0;i<data.length;i+=4){const c=215+Math.floor(rng()*35);data.set([c,c,c,255],i);}
+  for(let j=0;j<3400;j++){let x=rng()*N|0,y=rng()*N|0;const c=192+Math.floor(rng()*48);for(let k=0;k<3;k++){const i=4*(((y+k)%N)*N+(x+(k>>1))%N);data.set([c,c,c,255],i);}}
+  const tex=new T.DataTexture(data,N,N);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2,2);tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;
+  fur.map=pale.map=tex;
+  fur.bumpMap=pale.bumpMap=tex;fur.bumpScale=.025;pale.bumpScale=.022;
+  const tawny=material(0xa47a58,{map:tex}), red=material(0x684633,{map:tex}), earLining=material(0x75554a), eye=material(0x27180f,{roughness:.22}), iris=material(0x613d24,{roughness:.29}), stitch=material(0xb98757), milk=material(0xd7c4a1,{map:tex});
+  const peltGeo=geo.clone(), colors=[];
+  const positions=peltGeo.attributes.position;
+  const belly=new T.Color(0xdec3a0), buff=new T.Color(0xb0825d), back=new T.Color(0x78513a);
+  for(let i=0;i<positions.count;i++){
+    const y=positions.getY(i), x=positions.getX(i); 
+    const blend=T.MathUtils.smoothstep(y+.08*x,-.65,.14);
+    const c=belly.clone().lerp(buff,blend).lerp(back,T.MathUtils.smoothstep(y,.00,.95)*.88);
+    colors.push(c.r,c.g,c.b);
+  }
+  peltGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  const pelt=material(0xffffff,{vertexColors:true,map:tex,bumpMap:tex,bumpScale:.034});
+  function egg(p,m,x,y,z,a,b,c,tilt=0){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(a,b,c);o.rotation.z=tilt;p.add(o);return o;}
+  const vec=a=>new T.Vector3(...a);
+  function rod(p,m,a,b,r,s){const v=vec(b).sub(vec(a)),o=new T.Mesh(new T.CylinderGeometry(s,r,v.length(),7),m);o.position.copy(vec(a)).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());p.add(o);return o;}
+  const body=egg(trunk,pelt,-.04,1.01,0,.80,.36,.26);body.geometry=peltGeo;
+  const shoulder=egg(trunk,pelt,.43,1.05,0,.35,.405,.274,.14);shoulder.geometry=peltGeo;
+  egg(trunk,pale,.57,1.32,0,.232,.403,.214,-.44);
+  const neck=egg(trunk,pelt,.681,1.414,0,.212,.373,.211,-.38);neck.geometry=peltGeo;
+  egg(trunk,tawny,-.761,1.14,0,.173,.087,.082,-.59);
+  egg(trunk,milk,-.799,1.109,0,.117,.051,.070,-.62);
+  for(let q of [-1,1]){
+    for(let i=0;i<4;i++)egg(trunk,pale,.57-i*.031,1.467-i*.083,q*(.150+i*.009),.09-i*.008,.165-i*.007,.036,-.45);
+  }
+  const head=new T.Group();head.position.set(.80,1.63,0);trunk.add(head);
+  egg(head,tawny,.059,.004,0,.242,.179,.154,-.14);
+  egg(head,fur,.216,-.018,0,.221,.129,.124,-.37);
+  egg(head,pale,.284,-.100,0,.178,.073,.111,-.08);
+  egg(head,red,.351,-.065,0,.105,.075,.111,-.11);
+  egg(head,black,.442,-.075,0,.064,.061,.096,-.12);
+  const rootBrown=new T.Color(0x71523b), antlerMid=new T.Color(0x9f805d), antlerTip=new T.Color(0xd4bd95);
+  const antlerMat=material(0xffffff,{vertexColors:true});
+  function antler(path,radius,base){
+    const curve=new T.CatmullRomCurve3(path.map(vec)), o=new T.TubeGeometry(curve,Math.max(6,path.length*4),1,8,false);
+    const a=o.attributes.position, color=[];
+    for(let i=0;i<a.count;i++){
+      const t=Math.floor(i/9)/(a.count/9-1), c=curve.getPointAt(t), sc=.045+.955*Math.pow(1-t,.6);
+      const p=new T.Vector3().fromBufferAttribute(a,i).sub(c).multiplyScalar(sc*radius).add(c);a.setXYZ(i,p.x,p.y,p.z);
+      const tone=(base?rootBrown:antlerMid).clone().lerp(antlerTip,Math.pow(t,.76)); color.push(tone.r,tone.g,tone.b);
+    }
+    o.setAttribute('color',new T.Float32BufferAttribute(color,3));head.add(new T.Mesh(o,antlerMat));
+  }
+  for(const q of [-1,1]){
+    egg(head,tawny,.111,-.061,.120*q,.140,.082,.036,-.37);
+    egg(head,red,.148,.053,.142*q,.067,.040,.021,-.24);
+    egg(head,eye,.152,.050,.156*q,.047,.035,.023,-.24);
+    egg(head,iris,.167,.049,.171*q,.025,.024,.010,-.22);
+    egg(head,eye,.173,.050,.178*q,.012,.017,.006);
+    egg(head,milk,.173,.061,.181*q,.006,.006,.004);
+    egg(head,black,.464,-.065,.080*q,.026,.016,.012,-.24);
+    const mouth=egg(head,red,.345,-.128,.091*q,.101,.009,.006,.082);mouth.rotation.y=-q*.26;
+    const ear=new T.Group(); ear.position.set(-.113,.102,q*.155);ear.rotation.z=-.50;ear.rotation.y=q*.93;head.add(ear);
+    egg(ear,fur,-.072,.012,0,.162,.064,.039,-.11);
+    egg(ear,earLining,-.083,.018,q*.027,.116,.045,.013,-.11);
+    egg(ear,pale,-.018,.013,q*.028,.056,.029,.014,-.08);
+    egg(head,fur,-.041,.149,.079*q,.043,.036,.039);
+    let paths=[
+      [[-.045,.135,.08],[-.13,.34,.16],[-.32,.47,.236],[-.48,.60,.277],[-.57,.79,.29]],
+      [[-.32,.47,.236],[-.31,.61,.247],[-.33,.73,.24]],
+      [[-.48,.60,.277],[-.50,.73,.34],[-.50,.81,.34]],
+      [[-.13,.34,.16],[.045,.42,.19],[.16,.59,.21]],
+      [[.045,.42,.19],[.14,.46,.26],[.19,.52,.28]]
+    ];
+    paths[0][4][0]+=q*.023;paths[2][2][1]+=q*.018;
+    paths.push([[-.20,.39,.188],[-.23,.49,.13],[-.215,.57,.115]]);
+    paths.forEach((line,j)=>antler(line.map(([x,y,z])=>[x,y,z*q]),j===0?.040:j===3?.027:.020,j===0));
+  }
+  // Chest girth: custom elliptical ribbon avoids intersecting flat end caps.
+  const band=[],ix=[];for(let i=0;i<=32;i++){let t=i*Math.PI/16,cs=Math.cos(t),sn=Math.sin(t);for(let k of [-1,1])band.push(.425+.085*cs+.037*k,1.048+.416*cs,.283*sn);if(i){let a=2*i-2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  const bg=new T.BufferGeometry();bg.setAttribute('position',new T.Float32BufferAttribute(band,3));bg.setIndex(ix);bg.computeVertexNormals();hide.side=T.DoubleSide;trunk.add(new T.Mesh(bg,hide));
+  for(let side of [-1,1]){
+    const pts=[];for(let i=0;i<=32;i++){
+      const t=i*Math.PI/16;pts.push(new T.Vector3(.425+.085*Math.cos(t)+.028*side,1.048+.420*Math.cos(t),.289*Math.sin(t)));
+    }
+    trunk.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,true),36,.0075,5,true),stitch));
+  }
+  const anchor=(z)=>{let a=new T.Object3D();a.position.set(.409,1.02,z);trunk.add(a);return a;};
+  let harness=anchor(0),harnessL=anchor(.285),harnessR=anchor(-.285);
+  for(let q of [-1,1]){
+    egg(trunk,hide,.411,1.025,.285*q,.058,.070,.021);
+    const ring=new T.Mesh(new T.TorusGeometry(.041,.010,6,16),brass); ring.position.set(.411,1.02,.306*q); trunk.add(ring);
+    egg(trunk,brass,.415,1.089,.296*q,.012,.012,.007);
+    egg(trunk,brass,.397,.957,.296*q,.012,.012,.007);
+  }
+  let legs=[];for(let front of [false,true])for(let q of [-1,1]){
+    let hip=new T.Group(), knee=new T.Group();hip.position.set(front?.47:-.53,.95,q*.167);knee.position.set(front?-.015:.127,-.455,0);trunk.add(hip);hip.add(knee);
+    let end=[knee.position.x,knee.position.y,0];rod(hip,fur,[0,0,0],end,.105,.058);egg(hip,fur,end[0]/2,-.13,0,.144,.25,.105,front?.06:.31);
+    let h=front?.01:-.128;rod(knee,dark,[0,0,0],[h,-.23,0],.062,.045);rod(knee,dark,[h,-.23,0],[h+.034,-.427,0],.045,.036);for(const toe of [-1,1])egg(knee,hoof,h+.052,-.435,toe*.022,.077,.049,.028,.12);legs.push({hip,knee,front,q});
+  }
+  function update(phase=0,turn=0,stride=1){stride=Math.max(0,Math.min(1.25,stride));turn=Math.max(-1,Math.min(1,turn));
+    trunk.position.y=stride*.045*(1-Math.cos(2*phase));trunk.rotation.x=turn*.065;
+    head.rotation.y=turn*.20;head.rotation.z=.038*stride*Math.sin(2*phase);
+    for(const {hip,knee,front,q} of legs){let p=phase+(front?0:Math.PI*.87)+(q>0?.95:0);hip.rotation.z=stride*(front?.55:.67)*Math.sin(p);knee.rotation.z=stride*(front?-1:.90)*Math.max(0,Math.cos(p));}
+  }
+  update(0,0,0);return {root,harness,harnessL,harnessR,update};
+}
+
+return {createReindeer};
+})();
+
+
+const sleighModule=(()=>{
+// All geometry is generated here. +X points towards the curled front runners.
+function createSleighSequence(T, scene, camera, options={}) {
+ const group=new T.Group(), rig=new T.Group(), frost=new T.Group(); scene.add(group); group.add(rig,frost);
+ group.name='Sleigh / lens snow'; rig.name='Saint Nicholas, carved touring sleigh'; group.visible=false;
+ const clamp=x=>Math.max(0,Math.min(1,x)), smooth=(a,b,t)=>{let x=clamp((t-a)/(b-a));return x*x*(3-2*x)}, lerp=(a,b,t)=>a+(b-a)*t;
+ let seed=71529; const rand=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+ const mat=(color,metalness=0,roughness=.65)=>new T.MeshStandardMaterial({color,metalness,roughness});
+ const red=mat(0xb42b26,.02,.87), cherry=mat(0x57261d,.1,.57), gold=mat(0xac7940,.67,.32), fur=mat(0xf2ebdf,0,.92), face=mat(0xe2a485,0,.68), coal=mat(0x241c19), wood=mat(0x593526,.04,.63), mitt=mat(0x573a2e), snow=mat(0xe2e8ef,.04,.96), beard=mat(0xe7ddcf,0,.83), whisker=mat(0xfff4e2,0,.92), blush=mat(0xbb705a,0,.81), sclera=mat(0xe3ccbb,0,.62), iris=mat(0x523833,0,.43);
+ function grain(m, strength, freq){
+  m.onBeforeCompile=sh=>{
+   sh.vertexShader='varying vec3 weaveP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nweaveP=position;');
+   sh.fragmentShader='varying vec3 weaveP;\n'+sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat kn=sin(weaveP.y*'+freq.toFixed(1)+'+sin(weaveP.x*41.)*.8)*sin(weaveP.z*65.+weaveP.x*39.);float kn2=sin(weaveP.x*154. + sin(weaveP.z*201.))*sin(weaveP.y*131.);diffuseColor.rgb *= 1. + '+strength.toFixed(3)+'*(kn*.7 + kn2*.3);');
+  };m.customProgramCacheKey=()=>`weave-${strength}-${freq}`;
+ }grain(red,.14,156);grain(wood,.27,79);grain(cherry,.18,95);grain(fur,.1,142);
+ const sphere=new T.SphereGeometry(1,18,14),cube=new T.BoxGeometry();
+ function add(g,m,x,y,z,sx=1,sy=1,sz=1,parent=rig){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
+ const ball=(m,x,y,z,a,b=a,c=a)=>add(sphere,m,x,y,z,a,b,c);
+ const tube=(pts,r,m)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),Math.max(9,pts.length*5),r,7,false),m,0,0,0);
+ const shape=new T.Shape(); shape.moveTo(-1.83,1.5);shape.bezierCurveTo(-1.45,1.75,-1.6,1,-.96,.99);shape.bezierCurveTo(-.2,.78,.44,.78,.75,.98);shape.bezierCurveTo(1.01,1.19,1.35,1.34,1.64,1.27);shape.bezierCurveTo(1.29,1.04,1.25,.53,.83,.39);shape.lineTo(-1.17,.39);shape.bezierCurveTo(-1.53,.5,-1.48,1.2,-1.83,1.5);
+ const carriage=mat(0x6e3327,.02,.72);grain(carriage,.22,82);
+ const side=new T.ExtrudeGeometry(shape,{depth:.075,bevelEnabled:true,bevelThickness:.035,bevelSize:.035,bevelSegments:2,steps:1});
+ for(const z of [-.57,.57]){
+ add(side,carriage,0,0,z);
+ tube([[-1.82,1.51,z+.04],[-1.6,1.48,z+.04],[-1.28,1.06,z+.04],[-.88,.95,z+.04],[.3,.88,z+.04],[.83,1.04,z+.04],[1.32,1.29,z+.04],[1.61,1.27,z+.04]],.038,gold);
+ tube([[-1.81,.13,z],[-1.37,.04,z],[.88,.04,z],[1.55,.15,z],[1.9,.44,z],[1.93,.7,z],[1.78,.82,z],[1.64,.73,z]],.061,gold);
+ for(const x of [-1,.68])tube([[x-.1,.08,z],[x+.1,.24,z],[x,.53,z]],.056,wood);
+ }
+ add(cube,cherry,-.12,.55,0,2.5,.24,1.12);add(cube,wood,-.66,.94,0,.8,.18,1.13);let seat=add(cube,cherry,-1.15,1.2,0,.2,.74,1.13);seat.rotation.z=.22;
+ // Longitudinal carved walnut plank seams, wrought fillets and brass tack heads.
+ for(const z of [-.616,.668]){
+  for(const y of [.58,.67,.76])tube([[-1.38,y+.21,z],[-1.05,y+.04,z],[-.58,y,z],[.16,y-.015,z],[.66,y+.07,z],[1.14,y+.24,z]],.012,cherry);
+  tube([[-1.51,1.19,z],[-1.20,.88,z],[-.68,.79,z],[-.22,.78,z],[.27,.76,z],[.74,.9,z],[1.07,1.11,z]],.018,gold);
+  for(let i=0;i<9;i++)ball(gold,-1.03+.24*i,.51+(.04*i)**2,z,.027,.027,.018);
+  tube([[-1.24,.16,z],[-.5,.10,z],[.51,.10,z],[1.29,.18,z],[1.79,.43,z],[1.96,.68,z]],.025,wood);
+ }
+ // Swept tapered irregular surface with round cross sections.
+ function sculpt(nodes,m,precision=22,around=18,grow=0){
+  const curve=new T.CatmullRomCurve3(nodes.map(p=>new T.Vector3(...p.slice(0,3)))),vf=new Float32Array((precision+1)*around*3), idx=[];
+  for(let i=0;i<=precision;i++){
+   const t=i/precision,j=Math.min(nodes.length-2,Math.floor(t*(nodes.length-1))),a=t*(nodes.length-1)-j;
+   const c=curve.getPoint(t),tan=curve.getTangent(t),hn=new T.Vector3().crossVectors(tan,new T.Vector3(0,0,1)).normalize(),bn=new T.Vector3().crossVectors(tan,hn).normalize();
+   for(let k=0;k<around;k++){const phase=k*6.283185/around,wrinkle=1+grow*Math.sin(3*phase+t*14)+grow*.53*Math.cos(7*phase+t*19),u=wrinkle*Math.cos(phase)*lerp(nodes[j][3],nodes[j+1][3],a),v=wrinkle*Math.sin(phase)*lerp(nodes[j][4],nodes[j+1][4],a),id=i*around+k;vf.set([c.x+hn.x*u+bn.x*v,c.y+hn.y*u+bn.y*v,c.z+hn.z*u+bn.z*v],id*3);
+    if(i<precision){let b=i*around+(k+1)%around;idx.push(id,b,id+around,b,b+around,id+around)}
+   }
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(vf,3));g.setIndex(idx);g.computeVertexNormals();return add(g,m,0,0,0);
+ }
+ const velvetShade=mat(0x721d19,.02,.92), velvetHem=mat(0xd5513d,.025,.83), oldBrass=mat(0xcea86e,.54,.39), beardShade=mat(0xcbbbaf,0,.9), beardCore=mat(0xf1e6d7,0,.89), lipShade=mat(0x67362c,0,.83);
+ grain(velvetShade,.12,134);grain(beardCore,.072,121);
+ sculpt([[-.55,1.05,0,.025,.025],[-.56,1.24,0,.50,.41],[-.56,1.49,0,.52,.47],[-.53,1.72,0,.44,.42],[-.41,1.95,0,.31,.35],[-.33,2.05,0,.12,.18],[-.30,2.06,0,.015,.015]],red,28,24,.07);
+ sculpt([[-.56,1.29,0,.466,.40],[-.56,1.34,0,.518,.428],[-.56,1.41,0,.524,.442]],coal);
+ // A hollow rounded buckle rather than a gold block with a painted centre.
+ const buckle=mat(0xd7ad67,.61,.32), leatherLip=mat(0x52372c,.035,.76);
+ function loopRound(x,y,z,hy,hz,r){
+  const points=[];for(let e=0;e<4;e++){
+   const phase=e*Math.PI*.5,sy=e<2?1:-1,sz=(e===0||e===3)?1:-1;
+   for(let j=0;j<=4;j++){const a=phase+j*Math.PI/8;
+    points.push([x,y+sy*(hy-r)+r*Math.sin(a),z+sz*(hz-r)+r*Math.cos(a)]);
+   }
+  }points.push(points[0]);return points;
+ }
+ tube(loopRound(-.004,1.392,.03,.075,.11,.024),.016,buckle);
+ tube([[.002,1.392,-.076],[.012,1.394,.064],[.001,1.402,.092]],.008,oldBrass);
+ for(const m of [-1,1]){
+  const belt=[];
+  for(let i=0;i<=26;i++){const a=i*2*Math.PI/26;belt.push([-.56+.514*Math.cos(a),1.337+m*.030,.433*Math.sin(a)]);}
+  tube(belt,.009,leatherLip);
+ }
+ // Rolled leather edge and hand-set buttons give the coat a tailored read at distance.
+ for(const z of [-1,1]){
+  tube([[.08,1.51,z*.061],[.006,1.66,z*.061],[-.018,1.8,z*.075],[-.091,1.91,z*.117]],.017,velvetShade);
+  tube([[-.45,1.48,z*.45],[-.40,1.62,z*.454],[-.425,1.765,z*.393],[-.485,1.847,z*.343]],.014,velvetHem);
+  for(let j=0;j<2;j++)ball(oldBrass,.028-j*.056,1.54+j*.135,z*.093,.022,.026,.024);
+ }
+ tube([[-.055,1.473,.112],[.012,1.471,.113],[.022,1.395,.112]],.009,oldBrass);
+
+ for(const z of [-1,1]){
+  sculpt([[-.52,1.09,z*.20,.213,.18],[-.21,1.07,z*.23,.188,.17],[.19,1.01,z*.25,.167,.145],[.49,.92,z*.26,.13,.13],[.66,.86,z*.26,.10,.095],[.79,.86,z*.26,.005,.006]],coal,22,16,.035);
+  sculpt([[-.48,1.83,z*.31,.135,.145],[-.37,1.76,z*.39,.18,.17],[-.16,1.58,z*.49,.15,.155],[.08,1.57,z*.48,.12,.13],[.33,1.68,z*.403,.118,.126]],red,22,18,.09);
+  sculpt([[.23,1.64,z*.421,.11,.12],[.29,1.663,z*.41,.156,.138],[.365,1.692,z*.401,.143,.132],[.394,1.702,z*.403,.112,.111]],fur,12,18,.095);
+  sculpt([[.342,1.706,z*.394,.08,.084],[.44,1.719,z*.39,.102,.103],[.51,1.707,z*.39,.101,.099],[.569,1.676,z*.376,.05,.064],[.59,1.668,z*.374,.008,.01]],mitt,18,15,.034);
+  tube([[.48,1.70,z*.38],[.94,1.49,z*.42],[1.34,1.25,z*.51],[2.08,1.16,z*.75],[2.29,1.22,z*.82]],.020,wood);
+  tube([[.46,1.715,z*.41],[.94,1.51,z*.45],[1.34,1.271,z*.52],[2.10,1.18,z*.78]],.008,gold);
+  ball(mitt,.477,1.745,z*.32,.073,.051,.063);
+  // Shearling's curled lower lip and the glove welt read in side silhouette.
+  const cuffWarm=mat(0xe5caaa,.02,.8), cuffShadow=mat(0xa37b66,0,.9);
+  tube([[.277,1.687,z*.548],[.292,1.769,z*.501],[.309,1.805,z*.425],[.332,1.751,z*.335]],.019,cuffWarm);
+  tube([[.397,1.727,z*.478],[.447,1.748,z*.478],[.508,1.740,z*.459]],.010,cuffShadow);
+  tube([[-.465,1.852,z*.374],[-.412,1.812,z*.494],[-.307,1.699,z*.572],[-.188,1.608,z*.603],[-.085,1.596,z*.595]],.021,velvetHem);
+  tube([[-.785,1.82,z*.385],[-.895,1.66,z*.402],[-.963,1.493,z*.382],[-.969,1.42,z*.363]],.020,velvetShade);
+  tube([[-.774,1.815,z*.389],[-.883,1.649,z*.406],[-.954,1.496,z*.388],[-.960,1.42,z*.370]],.010,velvetHem);
+ }
+ sculpt([[-.45,1.9,0,.265,.326],[-.40,1.973,0,.309,.383],[-.352,2.028,0,.239,.295]],fur,14,21,.07);
+ // Continuous cheek planes, inset eyes and warm complexion under the fur brim.
+ const capVelvet=mat(0xa12326,.015,.88), lid=mat(0x9a5948,0,.87), innerEar=mat(0xb97562,0,.86);
+ const eyewire=mat(0xa7703d,.51,.43), goldenStitch=mat(0xce9250,.34,.55), fleeceShadow=mat(0xe0caba,0,.93);
+ eyewire.emissive.setHex(0x6e3d1f);eyewire.emissiveIntensity=.21;
+ grain(capVelvet,.15,158);
+ sculpt([[-.375,1.968,0,.058,.083],[-.311,2.057,0,.247,.243],[-.276,2.168,0,.298,.294],[-.304,2.268,0,.257,.271],[-.347,2.345,0,.224,.259],[-.389,2.425,0,.174,.179],[-.422,2.452,0,.028,.026]],face,32,27,.031);
+ for(const z of [-1,1]){
+  const cheek=ball(face,-.149,2.143,z*.230,.143,.094,.073);cheek.rotation.x=z*.24;
+  const ear=ball(face,-.402,2.212,z*.274,.067,.086,.077);ear.rotation.x=z*.30;
+  ball(innerEar,-.398,2.204,z*.334,.027,.041,.016);
+  sculpt([[-.492,2.375,z*.228,.057,.044],[-.487,2.315,z*.259,.052,.048],[-.443,2.252,z*.293,.033,.034],[-.411,2.210,z*.306,.007,.009]],beardCore,18,14,.085);
+
+  const eye=ball(sclera,-.090,2.254,z*.191,.089,.035,.047);eye.rotation.y=z*.59;
+  ball(iris,-.007,2.255,z*.207,.024,.027,.023);ball(coal,.010,2.256,z*.210,.016,.018,.016);
+  ball(whisker,.021,2.266,z*.211,.009);
+  sculpt([[-.17,2.257,z*.244,.004,.004],[-.116,2.276,z*.237,.010,.014],[-.063,2.281,z*.218,.014,.012],[-.013,2.263,z*.183,.006,.006]],lid,17,10,.025);
+  sculpt([[-.231,2.302,z*.279,.004,.006],[-.170,2.325,z*.267,.020,.025],[-.097,2.336,z*.225,.026,.023],[-.030,2.313,z*.166,.006,.007]],beardCore,17,12,.08);
+  // Rimless open spectacles on the bridge add a warm, fine silhouette.
+  const outline=[];
+  for(let j=0;j<=28;j++){const a=j*2*Math.PI/28;
+   outline.push([.034-.112*Math.cos(a),2.234+.059*Math.sin(a),z*(.185+.077*Math.cos(a))]);}
+  tube(outline,.009,eyewire);
+  tube([[-.075,2.252,z*.259],[-.152,2.273,z*.300],[-.258,2.264,z*.309],[-.357,2.237,z*.300]],.007,eyewire);
+  tube([[-.164,2.216,z*.248],[-.189,2.215,z*.266],[-.213,2.223,z*.280]],.005,blush);
+ }
+ tube([[.130,2.234,-.108],[.149,2.255,-.059],[.154,2.260,0],[.149,2.255,.059],[.130,2.234,.108]],.008,eyewire);
+ sculpt([[.002,2.318,0,.037,.064],[.017,2.261,0,.056,.071],[.053,2.215,0,.074,.079],[.088,2.173,0,.093,.104],[.069,2.135,0,.036,.064],[.044,2.126,0,.012,.023]],face,27,25,.021);
+ for(const z of [-1,1])ball(lid,.104,2.144,z*.070,.020,.010,.014);
+ // Beard reads as a layered silhouette: tapered locks, then finer illuminated striations.
+ sculpt([[-.167,2.19,0,.23,.261],[-.076,2.066,0,.226,.318],[-.139,1.914,0,.206,.287],[-.247,1.797,0,.126,.216],[-.389,1.744,.032,.062,.105],[-.535,1.751,.045,.002,.004]],beard,33,26,.074);
+ for(let i=0;i<18;i++){let z=(i/17-.5)*.53,k=Math.abs(z),f=rand(),sx=-.004-.62*k;
+  sculpt([[sx,2.105+f*.043,z,.031,.034],[sx+.039,1.979+f*.071,z*1.04,.042,.044],[sx-.039,1.887+f*.05,z*1.12,.036,.039],[sx-.14,1.76+f*.115,z*1.22,.022,.023],[sx-.28-f*.09,1.736+f*.11,z*1.34+.04,.003,.004]],i%5===0?beardShade:i%3===0?whisker:beardCore,16,8,.1);
+ }
+ // A short lower-lip crease and curled moustache are carved into the face, not painted on.
+ tube([[.121,2.064,-.102],[.143,2.036,-.061],[.166,2.028,0],[.143,2.036,.061],[.121,2.064,.102]],.010,lipShade);
+ sculpt([[.131,2.018,0,.035,.112],[.151,1.992,0,.028,.085],[.108,1.960,0,.016,.045]],beardCore,14,16,.05);
+ for(const z of [-1,1]){
+  sculpt([[.062,2.12,z*.028,.047,.051],[.116,2.101,z*.119,.07,.065],[.046,2.069,z*.225,.057,.058],[-.096,2.048,z*.304,.033,.033],[-.205,2.089,z*.336,.002,.003]],whisker,22,13,.075);
+  // Wider, tapered surface locks break up the outer beard in the side view.
+  for(let j=0;j<4;j++){
+   const zz=.125+j*.047,fall=.032*j;
+   sculpt([[.114-j*.055,2.057+fall*.16,z*zz,.016,.015],[.102-j*.059,1.96+fall*.27,z*(zz+.027),.029,.026],[.016-j*.063,1.854+fall*.55,z*(zz+.015),.029,.026],[-.12-j*.064,1.775+fall*.27,z*(zz-.004),.022,.019],[-.27-j*.065,1.749+fall*.20,z*(zz-.022),.003,.005]],j%2===0?beardCore:whisker,18,13,.094);
+  }
+  for(let k=0;k<3;k++)tube([[-.016,2.123-.02*k,z*.095],[.146,2.116-.022*k,z*.13],[.059,2.099-.025*k,z*.213],[-.131,2.053-.006*k,z*.299]],.006,beard);
+ }
+ sculpt([[-.371,2.337,0,.267,.279],[-.389,2.393,0,.344,.335],[-.419,2.454,0,.329,.315],[-.437,2.488,0,.264,.260]],fur,24,29,.077);
+ const seam=[],braid=[];
+ for(let i=0;i<=32;i++){const a=i*Math.PI/16;
+  seam.push([-.393+.319*Math.cos(a),2.376+.015*Math.cos(a*3),.316*Math.sin(a)]);
+  braid.push([-.449+.287*Math.cos(a),2.482+.017*Math.sin(a),.282*Math.sin(a)]);
+ }
+ tube(seam,.013,fleeceShadow);tube(braid,.010,goldenStitch);
+ sculpt([[-.400,2.396,0,.268,.273],[-.458,2.50,0,.329,.319],[-.570,2.635,-.023,.275,.265],[-.777,2.704,-.064,.193,.181],[-.996,2.658,-.064,.132,.126],[-1.156,2.568,-.033,.078,.080],[-1.253,2.476,-.004,.039,.061]],capVelvet,35,28,.062);
+ ball(fur,-1.252,2.473,0,.131,.121,.136);
+ const fleece=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),fur,380),fd=new T.Object3D();
+ for(let i=0;i<fleece.count;i++){let a=rand()*6.283185,b=rand(),r=rand(),mode=i%5;
+  if(mode===0){let y=2*b-1,l=Math.sqrt(1-y*y);fd.position.set(-1.252+.123*l*Math.cos(a),2.473+.112*y,.128*l*Math.sin(a))}
+  else if(mode===1)fd.position.set(-.396+(.29+.013*r)*Math.cos(a),1.983+(b-.5)*.099,.365*Math.sin(a));
+  else fd.position.set(-.397+(.327+.010*r)*Math.cos(a),2.392+(b-.5)*.081+.012*Math.cos(a*2),.319*Math.sin(a));
+  fd.scale.setScalar(mode>1?.009+.013*r*r:.010+.018*r*r);fd.updateMatrix();fleece.setMatrixAt(i,fd.matrix);
+ }rig.add(fleece);
+ const lamp=new T.MeshBasicMaterial({color:0xffd995});add(cube,lamp,1.22,1.345,.59,.105,.148,.114);
+ add(cube,wood,1.22,1.25,.59,.166,.042,.17);add(new T.CylinderGeometry(.036,.119,.067,4),gold,1.22,1.447,.59);
+ for(const dx of [-.062,.062])for(const dz of [-.064,.064])tube([[1.22+dx,1.25,.59+dz],[1.22+dx*.96,1.433,.59+dz*.96]],.009,gold);
+ tube([[1.184,1.465,.59],[1.196,1.514,.59],[1.242,1.512,.59],[1.254,1.463,.59]],.009,wood);
+ const key=new T.PointLight(0xffe1b4,74,18);group.add(key);
+ // A hemisphere on a moving rig globally lights/unlights the forest when the rig
+ // is launched or culled. Keep the soft fill genuinely local to the rider.
+ const fill=new T.PointLight(0xffecdc,0,2.8,2);fill.position.set(-.6,3.72,1.28);rig.add(fill);
+ // Camera-facing near/far spray is emitted along the moving outside runner;
+ // packed buffers are updated in place so direction and coverage scrub deterministically.
+ const low=options.lowQuality, nClump=low?75:196, nPowder=low?470:1550, nMist=low?104:238;
+ const flake=new T.IcosahedronGeometry(1,1);
+ const snowVertices=flake.attributes.position;for(let i=0;i<snowVertices.count;i++){
+  const x=snowVertices.getX(i),y=snowVertices.getY(i),z=snowVertices.getZ(i),n=1+.15*Math.sin(x*18-z*11)*Math.cos(y*9+z*6);
+  snowVertices.setXYZ(i,x*n,y*n,z*n);
+ }flake.computeVertexNormals();
+ const spray=new T.InstancedMesh(flake,snow,nClump);
+ spray.frustumCulled=false;group.add(spray);spray.instanceMatrix.setUsage(T.DynamicDrawUsage);
+ const powdered=(count,mist)=>{
+  const g=new T.BufferGeometry(),coords=new Float32Array(count*3),power=new Float32Array(count),sizes=new Float32Array(count);
+  g.setAttribute('position',new T.BufferAttribute(coords,3).setUsage(T.DynamicDrawUsage));
+  g.setAttribute('spraySeed',new T.BufferAttribute(Float32Array.from({length:count},(_,j)=>(j*.6180339)%1),1));
+  g.setAttribute('strength',new T.BufferAttribute(power,1).setUsage(T.DynamicDrawUsage));g.setAttribute('flakeSize',new T.BufferAttribute(sizes,1).setUsage(T.DynamicDrawUsage));
+  const m=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{mist:{value:Number(mist)}},
+   vertexShader:`attribute float strength, flakeSize, spraySeed;varying float weight,grain;uniform float mist;
+    void main(){vec4 q=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*q;gl_PointSize=clamp(flakeSize/max(.28,-q.z),.5,mix(24.,64.,mist));weight=strength;grain=spraySeed;}`,
+   fragmentShader:`varying float weight,grain;uniform float mist;
+    void main(){vec2 p=gl_PointCoord-.5;float angle=(grain-.5)*1.02-.16;
+     vec2 mp=vec2(dot(p,vec2(cos(angle),sin(angle))),dot(p,vec2(-sin(angle),cos(angle))));
+     mp.y+=.035*sin(mp.x*12.+grain*13.);
+     float r=mix(dot(p,p),dot(mp*vec2(1.,2.55),mp*vec2(1.,2.55)),mist);
+     float wav=mix(0.,.018*sin(mp.x*30.+grain*19.)*cos(mp.y*21.-grain*9.),mist);
+     float softness=mix(.024,.123,mist);
+     float f=exp(-max(0.,r+wav)/softness)*(1.-smoothstep(.12,.247,r+wav));
+     vec3 c=mix(vec3(.72,.79,.88),vec3(.98,.94,.87),grain);
+     gl_FragColor=vec4(c,f*weight);
+    #include <colorspace_fragment>
+    }`});
+  const points=new T.Points(g,m);points.frustumCulled=false;group.add(points);return {coords,power,sizes,g,points};
+ };
+ const powder=powdered(nPowder,false),mist=powdered(nMist,true);
+ spray.name='Drift · wet snow grains';powder.points.name='Drift · airborne powder';mist.points.name='Drift · suspended snow';
+ // Depth-tested puffs overlap along a continuous world-space wake. Each expands
+ // through a tilted three-dimensional slice, rather than painting a stripe or overlay.
+ const ribbonRows=45,ribbonCount=ribbonRows*4*2;
+ const rbPos=new Float32Array(ribbonCount*3),rbUV=new Float32Array(ribbonCount*2),rbEnergy=new Float32Array(ribbonCount),rbPhase=new Float32Array(ribbonCount);
+ const rbIndices=[];
+ for(let layer=0;layer<2;layer++)for(let row=0;row<ribbonRows;row++){
+  const b=(layer*ribbonRows+row)*4,phase=(row*.61803399+layer*.33)%1;rbIndices.push(b,b+1,b+2,b+2,b+1,b+3);
+  for(let corner=0;corner<4;corner++){rbUV.set([corner%2,corner>1?1:0],(b+corner)*2);rbPhase[b+corner]=phase;}
+ }
+ const rbGeo=new T.BufferGeometry();
+ rbGeo.setAttribute('position',new T.BufferAttribute(rbPos,3).setUsage(T.DynamicDrawUsage));
+ rbGeo.setAttribute('uv',new T.BufferAttribute(rbUV,2));rbGeo.setAttribute('streamEnergy',new T.BufferAttribute(rbEnergy,1).setUsage(T.DynamicDrawUsage));
+ rbGeo.setAttribute('eddyPhase',new T.BufferAttribute(rbPhase,1));rbGeo.setIndex(rbIndices);
+ const rbMaterial=new T.ShaderMaterial({
+  transparent:true,depthTest:true,depthWrite:false,side:T.DoubleSide,uniforms:{wakeAge:{value:0}},
+  vertexShader:`attribute float streamEnergy,eddyPhase;varying vec2 field;varying float push,phase;
+   void main(){field=uv;push=streamEnergy;phase=eddyPhase;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float wakeAge;varying vec2 field;varying float push,phase;
+   float flakeHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float driftNoise(vec2 p){vec2 i=floor(p),a=fract(p);a=a*a*(3.-2.*a);
+    return mix(mix(flakeHash(i),flakeHash(i+vec2(1.,0.)),a.x),mix(flakeHash(i+vec2(0.,1.)),flakeHash(i+1.),a.x),a.y);}
+   void main(){
+    vec2 q=field*2.-1.;vec2 u=field*3.4+phase*11.+vec2(-wakeAge*8.1,wakeAge*4.4);
+    float fold=driftNoise(u),fibers=driftNoise(u*2.35+vec2(2.5,-1.4)),grit=driftNoise(u*6.75);
+    q.x+=.16*sin(q.y*3.4+phase*6.28)+(fold-.5)*.30;
+    q.y+=.13*cos(q.x*3.1+phase*6.28)+(fibers-.5)*.17;
+    float lengthwise=length(q*vec2(1.,1.14));
+    float edge=1.-smoothstep(.05,.84,lengthwise);
+    float swirls=smoothstep(.08,.80,fold*.52+fibers*.35+grit*.13);
+    vec3 ice=mix(vec3(.58,.64,.70),vec3(.95,.95,.93),smoothstep(.16,.78,fold*.58+fibers*.42));
+    gl_FragColor=vec4(ice,push*edge*(.29+.71*swirls));
+    #include <colorspace_fragment>
+   }`
+ });
+ const ribbon=new T.Mesh(rbGeo,rbMaterial);ribbon.name='Drift · continuous runner plume';ribbon.frustumCulled=false;ribbon.visible=false;group.add(ribbon);
+ const brushN=54,brush=powdered(brushN,false);brush.points.material.depthTest=false;brush.points.renderOrder=1001;
+ const puffs=Array.from({length:brushN},()=>({u:0,v:0,at:-1e3,x:0,y:0}));let cursor=0,clock=0,prevBrush=-1e3;
+ const dummy=new T.Object3D(), seeds=Array.from({length:nClump+nPowder+nMist},()=>[rand(),rand(),rand(),rand(),rand(),rand()]);
+ const res=256,pixels=new Uint8Array(res*res*4),cell=new Uint8Array(res*res), paperZone=new Uint8Array(res*res);
+ const maskTexture=new T.DataTexture(pixels,res,res);maskTexture.minFilter=T.LinearFilter;maskTexture.magFilter=T.LinearFilter;maskTexture.needsUpdate=true;
+ let countZone=0,cleaned=0,zoneAspect=0;
+ for(let i=0;i<res*res;i++)pixels[i*4+3]=255;
+ const paperAspect=4/5,paperTilt=.1257,filmOverscan=1.005;
+ function paperPose(asp,depth=Math.max(.35,camera.near*1.12)){
+  const angle=paperTilt,offset=.014*depth/(depth+.052);
+  const height=Math.min(.84,asp*.90/paperAspect,(asp*.97-2*offset)/(paperAspect*Math.cos(angle)+Math.sin(angle)));
+  return {angle,offset,width:height*paperAspect,height};
+ }
+ function zone(asp){
+  if(Math.abs(zoneAspect-asp)<.0001)return;
+  zoneAspect=asp;countZone=cleaned=0;
+  const pose=paperPose(asp),halfW=pose.width*.5,halfH=pose.height*.5;
+  const cos=Math.cos(pose.angle),sin=Math.sin(pose.angle);
+  for(let j=0;j<res;j++)for(let i=0;i<res;i++){
+   const x=((i+.5)/res-.5)*asp*filmOverscan-pose.offset,y=((j+.5)/res-.5)*filmOverscan,id=j*res+i;
+   const ax=x*cos+y*sin,ay=y*cos-x*sin;
+   paperZone[id]=Math.abs(ax)<halfW&&Math.abs(ay)<halfH?1:0;countZone+=paperZone[id];cleaned+=paperZone[id]*cell[id]/255;
+  }
+ }
+ zone(Math.max(.2,camera.aspect));
+ const clampUV=p=>Number.isFinite(p)?clamp(p):0;
+ function sampleMask(u,v){const x=Math.min(res-1,Math.floor(clampUV(u)*res)),y=Math.min(res-1,Math.floor(clampUV(v)*res));return cell[y*res+x]/255;}
+ function resetTrace(){cell.fill(0);for(let i=0;i<cell.length;i++)pixels[i*4]=0;cleaned=0;prevBrush=-1e3;for(const q of puffs)q.at=-1e3;maskTexture.needsUpdate=true;}
+ function trace(u,v,prevU=u,prevV=v,radius=.064){
+  if(![u,v,prevU,prevV].every(Number.isFinite))return cleaned/countZone;
+  u=clamp(u);v=clamp(v);prevU=clamp(prevU);prevV=clamp(prevV);
+  radius=Math.max(.018,Math.min(.17,radius||.064));const asp=Math.max(.2,camera.aspect),rx=radius/asp;zone(asp);
+  const ix0=Math.max(0,Math.floor(res*(Math.min(u,prevU)-rx*1.35))),ix1=Math.min(res-1,Math.ceil(res*(Math.max(u,prevU)+rx*1.35)));
+  const iy0=Math.max(0,Math.floor(res*(Math.min(v,prevV)-radius*1.35))),iy1=Math.min(res-1,Math.ceil(res*(Math.max(v,prevV)+radius*1.35)));
+  const dx=(u-prevU)*asp,dy=v-prevV,len=dx*dx+dy*dy;
+  for(let j=iy0;j<=iy1;j++)for(let i=ix0;i<=ix1;i++){
+   const id=j*res+i, x=((i+.5)/res-prevU)*asp,y=(j+.5)/res-prevV, t=len>0?clamp((x*dx+y*dy)/len):0;
+   const grain=(Math.sin(i*.455+j*.152)*Math.cos(j*.547-i*.182))*.10+(Math.cos(i*1.9+j*2.66))*.042;
+   const d=Math.hypot(x-dx*t,y-dy*t)/(radius*(1+grain));
+   const val=Math.round(255*(1-smooth(.54,1.08,d)));
+   if(val>cell[id]){if(paperZone[id])cleaned+=(val-cell[id])/255;cell[id]=val;pixels[id*4]=val}
+  }
+  if(clock-prevBrush>.025){
+   const dir=Math.atan2(dy,dx);
+   for(let k=0;k<8;k++){const q=puffs[cursor++%brushN],a=dir+(k%2?1:-1)*(1.03+rand()*.7),m=.029+rand()*.10;
+    q.u=u+Math.cos(a)*radius/asp*.72;q.v=v+Math.sin(a)*radius*.72;q.at=clock;q.x=Math.cos(a)*m/asp;q.y=Math.sin(a)*m;
+   }prevBrush=clock;
+  }
+  maskTexture.needsUpdate=true;return cleaned/countZone;
+ }
+ const paperGroup=new T.Group();frost.add(paperGroup);
+ const paperGeo=new T.PlaneGeometry(1,1),paperMesh=add(paperGeo,new T.MeshBasicMaterial({color:0xe8d5ac,toneMapped:false,transparent:true,opacity:0,depthTest:false,depthWrite:false}),0,0,0,1,1,1,paperGroup);paperMesh.name='Letter paper';paperMesh.renderOrder=997;
+ const paperShadow=add(paperGeo,new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{shade:{value:0}},vertexShader:'varying vec2 uvShadow;void main(){uvShadow=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 uvShadow;uniform float shade;void main(){vec2 e=abs(uvShadow-.5);float k=1.-smoothstep(.389,.49,length(max(vec2(0.),e-vec2(.33)))+.33);gl_FragColor=vec4(.082,.071,.065,shade*k);}' }),0,0,0,1,1,1,paperGroup);paperShadow.renderOrder=996;paperShadow.scale.set(1.128,1.132,1);paperShadow.position.set(.013,-.019,-.012);
+ const letterPreview=options.letterPreview;
+ let paperCanvas,paperTexture,paperBackground,paperDirty=true,previewMounted=false,previewLayout='';
+ let defaultPaperPhoto,customPaperPhoto,customPaperSource='',paperPhotoRequest=0,disposed=false;
+ const paperWLogical=992,paperHLogical=1240;
+ const letterFont=px=>`400 ${px}px WinterScript, "Kaiti SC", "STKaiti", KaiTi, "Kaiti TC", "TW-Kai", "Noto Serif CJK SC", "Songti SC", serif`;try{document.fonts.load('400 60px WinterScript').then(()=>{paperDirty=true},()=>{})}catch(e){}
+ const defaultLetter={title:'雪夜来信',recipient:'',body:'愿这个冬天，有一棵为你亮着的树。\n愿雪落下来时，你想起的是那些温柔的时刻。',signature:'在雪夜想念你的人'};
+ const letterLimits={title:64,recipient:80,body:1800,signature:70},letter={};
+ const paperPhotoSource=source=>typeof source==='string'&&/^data:image\/(?:jpe?g|png|webp|avif|gif|bmp);base64,/i.test(source)?source:'';
+ function decodePaperPhoto(source,onReady){
+  if(!source||typeof Image!=='function')return;
+  const image=new Image();image.decoding='async';
+  image.onload=()=>{
+   image.onload=image.onerror=null;
+   if(!disposed&&image.naturalWidth>0&&image.naturalHeight>0)onReady(image);
+  };
+  image.onerror=()=>{image.onload=image.onerror=null;};
+  image.src=source;
+ }
+ function invalidatePaperPhoto(){paperBackground=null;paperDirty=true;}
+ function setLetter(value={}){
+  for(const key of Object.keys(defaultLetter)){
+   const text=typeof value?.[key]==='string'?value[key].slice(0,letterLimits[key]):defaultLetter[key];
+   if(letter[key]!==text)paperDirty=true;
+   letter[key]=text;
+  }
+  const source=paperPhotoSource(value?.background);
+  if(source===customPaperSource)return;
+  customPaperSource=source;
+  const request=++paperPhotoRequest;
+  if(customPaperPhoto){customPaperPhoto=null;invalidatePaperPhoto();}
+  decodePaperPhoto(source,image=>{
+   if(request!==paperPhotoRequest)return;
+   customPaperPhoto=image;invalidatePaperPhoto();
+  });
+ }
+ function paintPaperPhoto(c,photo,w,h){
+  const scale=Math.min(w/photo.naturalWidth,h/photo.naturalHeight);
+  const width=photo.naturalWidth*scale,height=photo.naturalHeight*scale;
+  c.imageSmoothingQuality='high';
+  c.drawImage(photo,(w-width)/2,(h-height)/2,width,height);
+ }
+ function veilCustomPaperPhoto(c,w,h){
+  // The central wash gives the text a consistent reading surface while leaving the corners visible.
+  c.save();c.translate(w*.5,h*.503);c.scale(w*.62,h*.57);
+  const center=c.createRadialGradient(0,0,0,0,0,1);
+  center.addColorStop(0,'rgba(255,251,241,.90)');center.addColorStop(.55,'rgba(255,250,239,.86)');
+  center.addColorStop(.78,'rgba(255,248,235,.62)');center.addColorStop(1,'rgba(255,248,235,0)');
+  c.fillStyle=center;c.fillRect(-1,-1,2,2);c.restore();
+ }
+ function makePaperBackground(){
+  const w=paperWLogical,h=paperHLogical,base=document.createElement('canvas');
+  base.width=w;base.height=h;
+  const c=base.getContext('2d');
+  // 1) 底色：135° 叠四层渐变，微微泛黄的特种纸
+  const g=c.createLinearGradient(0,0,w*.72,h);
+  g.addColorStop(0,'#fdfbf7');g.addColorStop(.42,'#f7f1e5');
+  g.addColorStop(.78,'#efe3cf');g.addColorStop(1,'#ead9c1');
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+  // 2) 四角老化：中心留白亮，边缘往暖黄沉
+  const warm=c.createRadialGradient(w*.5,h*.44,Math.min(w,h)*.10,w*.5,h*.44,w*.78);
+  warm.addColorStop(0,'rgba(255,253,247,.92)');
+  warm.addColorStop(.55,'rgba(252,246,232,.26)');
+  warm.addColorStop(1,'rgba(197,163,116,.24)');
+  c.fillStyle=warm;c.fillRect(0,0,w,h);
+  // 3) 纤维噪点：先画一张 256 的可平铺噪点图，再以 multiply 铺满
+  const tile=document.createElement('canvas');tile.width=tile.height=256;
+  const tc=tile.getContext('2d'),img=tc.createImageData(256,256),px=img.data;
+  for(let i=0;i<px.length;i+=4){
+   const v=200+Math.floor(Math.random()*56);
+   px[i]=v;px[i+1]=v-3;px[i+2]=v-14;px[i+3]=24+Math.floor(Math.random()*60);
+  }
+  tc.putImageData(img,0,0);
+  c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.42;
+  c.fillStyle=c.createPattern(tile,'repeat');c.fillRect(0,0,w,h);c.restore();
+  // 4) 几十根极淡纤维丝，避免噪点太"数码相机"
+  c.save();c.strokeStyle='rgba(150,126,92,.05)';c.lineWidth=1;
+  for(let i=0;i<64;i++){
+   const x0=Math.random()*w,y0=Math.random()*h,ang=(Math.random()-.5)*.9,len=80+Math.random()*250;
+   c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+Math.cos(ang)*len,y0+Math.sin(ang)*len);c.stroke();
+  }
+  c.restore();
+  // 5) 中间那道折痕：一道暗线紧挨一道高光，像纸折过又摊开
+  const fx=w/2,band=66,crease=c.createLinearGradient(fx-band,0,fx+band,0);
+  crease.addColorStop(0,'rgba(120,98,68,0)');
+  crease.addColorStop(.44,'rgba(120,98,68,.05)');
+  crease.addColorStop(.5,'rgba(96,76,50,.10)');
+  crease.addColorStop(.54,'rgba(255,252,244,.26)');
+  crease.addColorStop(1,'rgba(120,98,68,0)');
+  c.fillStyle=crease;c.fillRect(fx-band,0,band*2,h);
+  // 6) 四角极简描边雪花（替掉原来的松果树枝），压得很淡只做点缀
+  const flake=(x,y,r,rot)=>{
+   c.save();c.translate(x,y);c.rotate(rot);
+   c.strokeStyle='rgba(118,100,76,.15)';c.lineWidth=1.35;c.lineCap='round';
+   for(let k=0;k<6;k++){
+    c.rotate(Math.PI/3);
+    c.beginPath();c.moveTo(0,0);c.lineTo(0,-r);c.stroke();
+    c.beginPath();c.moveTo(0,-r*.62);c.lineTo(-r*.20,-r*.84);c.stroke();
+    c.beginPath();c.moveTo(0,-r*.62);c.lineTo(r*.20,-r*.84);c.stroke();
+   }
+   c.restore();
+  };
+  flake(130,150,30,-.18);flake(w-134,148,26,.40);flake(132,h-142,26,.12);flake(w-130,h-136,30,-.35);
+  // 7) 四边内阴影，让纸有厚度、不是贴纸
+  const edge=(x0,y0,x1,y1,rx,ry,rw,rh)=>{
+   const e=c.createLinearGradient(x0,y0,x1,y1);
+   e.addColorStop(0,'rgba(150,120,84,.20)');e.addColorStop(1,'rgba(150,120,84,0)');
+   c.fillStyle=e;c.fillRect(rx,ry,rw,rh);
+  };
+  edge(0,0,0,30,0,0,w,30);
+  edge(0,h,0,h-26,0,h-26,w,26);
+  edge(0,0,30,0,0,0,30,h);
+  edge(w,0,w-30,0,w-30,0,30,h);
+  return base;
+ }
+ function drawLetter(previewDensity=0){
+  if(typeof document==='undefined')return;
+  const w=paperWLogical,h=paperHLogical;
+  const density=Math.min(previewDensity||(camera.aspect<1?2:2.5),(options.maxPaperTextureSize||4096)/h);
+  const bw=Math.max(1,Math.floor(w*density)),bh=Math.max(1,Math.floor(h*density));
+  if(!paperDirty&&paperCanvas?.width===bw&&paperCanvas.height===bh)return;
+  // Cache the photo at the paper's logical size and composite type at display density.
+  paperBackground??=makePaperBackground();
+  if(!paperCanvas){
+   paperCanvas=document.createElement('canvas');
+   paperTexture=new T.CanvasTexture(paperCanvas);paperTexture.colorSpace=T.SRGBColorSpace;
+   // A fixed letter plane needs the crisp base raster, not trilinear mip smoothing.
+   paperTexture.generateMipmaps=false;paperTexture.minFilter=T.LinearFilter;paperTexture.magFilter=T.LinearFilter;
+   paperTexture.anisotropy=Math.max(1,Math.min(8,options.maxPaperAnisotropy||8));
+   paperMesh.material.map=paperTexture;paperMesh.material.color.set(0xffffff);paperMesh.material.needsUpdate=true;
+  }
+  if(paperCanvas.width!==bw)paperCanvas.width=bw;if(paperCanvas.height!==bh)paperCanvas.height=bh;
+  const c=paperCanvas.getContext('2d');c.setTransform(bw/w,0,0,bh/h,0,0);c.clearRect(0,0,w,h);
+  if('fontKerning' in c)c.fontKerning='normal';
+  if('textRendering' in c)c.textRendering='optimizeLegibility';
+  c.drawImage(paperBackground,0,0);
+  function ink(text,x,y,max,width){
+   // 墨水质感：灰褐色 + 极轻的晕开，避免纯黑的打印感
+   c.fillStyle='#3a3029';c.shadowColor='rgba(58,48,41,.13)';c.shadowBlur=.9;
+   if(width>0){c.save();c.strokeStyle=c.fillStyle;c.lineWidth=width;c.lineJoin='round';c.strokeText(text,x,y,max);c.restore();}
+   c.fillText(text,x,y,max);
+   c.shadowColor='transparent';c.shadowBlur=0;
+  }
+  const pad=140,box=w-pad*2,bodyTop=404,bodyH=596;
+  c.textAlign='center';
+  if('letterSpacing' in c)c.letterSpacing='3px';
+  c.font=letterFont(60);ink(letter.title,w/2,238,box,1.1);
+  if('letterSpacing' in c)c.letterSpacing='0px';
+  c.textAlign='left';c.font=letterFont(41);ink(letter.recipient,pad,334,box,.85);
+  const paragraphs=letter.body.split('\n').map(paragraph=>paragraph.match(/[^\x00-\x7f]|[A-Za-z0-9’'-]+|./gu)||[]);
+  function layout(fontSize){
+   const step=fontSize*2,maxRows=Math.floor(bodyH/step),lines=[];
+   c.font=letterFont(fontSize);
+   for(const tokens of paragraphs){
+    let line='\u3000\u3000';
+    for(const token of tokens){
+     if(c.measureText(line+token).width<=box){line+=token;continue;}
+     if(line){lines.push(line.trimEnd());if(lines.length>maxRows)return {lines,step,maxRows};}
+     line=token.trimStart();
+     if(c.measureText(line).width>box){
+      let fragment='';
+      for(const char of line){
+       if(fragment&&c.measureText(fragment+char).width>box){
+        lines.push(fragment);if(lines.length>maxRows)return {lines,step,maxRows};fragment='';
+       }
+       fragment+=char;
+      }
+      line=fragment;
+     }
+    }
+    lines.push(line.trimEnd());if(lines.length>maxRows)break;
+   }
+   return {lines,step,maxRows};
+  }
+  // Keep the paper preview readable. The HTML reader holds the full letter.
+  let low=30,high=37,chosen=30,display;
+  while(low<=high){
+   const size=Math.floor((low+high)/2),candidate=layout(size);
+   if(candidate.lines.length<=candidate.maxRows){chosen=size;display=candidate;low=size+1;}
+   else high=size-1;
+  }
+  const {lines,step,maxRows}=display||layout(chosen);
+  c.font=letterFont(chosen);
+  if(lines.length>maxRows){
+   const last=[...lines[maxRows-1]];
+   while(last.length&&c.measureText(last.join('')+'…').width>box)last.pop();
+   lines[maxRows-1]=last.join('').trimEnd()+'…';
+  }
+  lines.slice(0,maxRows).forEach((line,i)=>ink(line,pad,bodyTop+i*step,box,.80));
+  // 落款：单独放大、向右、轻微手写倾斜
+  c.save();
+  c.translate(w-pad,h*.766);
+  c.rotate(-5*Math.PI/180);
+  c.textAlign='right';
+  c.font=letterFont(50);
+  c.fillStyle='#33291f';c.shadowColor='rgba(51,41,31,.15)';c.shadowBlur=1.2;
+  c.fillText(letter.signature,0,0,box);
+  c.restore();
+  paperDirty=false;paperTexture.needsUpdate=true;
+ }
+ decodePaperPhoto(paperPhotoSource(options.defaultLetterBackground),image=>{
+  defaultPaperPhoto=image;
+  if(!customPaperPhoto)invalidatePaperPhoto();
+ });
+ setLetter(options.letter);
+ const film=new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{cover:{value:0},clearOut:{value:0},age:{value:0},aspect:{value:1},erase:{value:maskTexture}},vertexShader:'varying vec2 uvv;void main(){uvv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
+ varying vec2 uvv;uniform float cover,clearOut,aspect,age;uniform sampler2D erase;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+ float bed(vec2 q){return noise(q*9.)*.42+noise(q*19.)*.31+noise(q*49.)*.17+noise(q*125.)*.1;}
+ void main(){
+  vec2 p=(uvv-.5)*vec2(aspect,1.);
+  vec2 q=p+vec2(noise(p*4.+4.1),noise(p*4.+6.1))*.035;
+  float bedding=bed(q);
+  // A locked-on bottom bank driven upward by the impacting powder sheet. No lens
+  // stamps above this connected front; lobes and curled flecks move with its edge.
+  float coarse=noise(vec2(p.x*6.2,cover*3.1));
+  float ripple=noise(vec2(p.x*21.+(uvv.y+cover)*3.2,cover*7.1));
+  float turbulence=(.112*(coarse-.5)+.058*(ripple-.5)+(uvv.x-.5)*.101)
+     *smoothstep(0.,.17,cover)*(1.-smoothstep(.83,1.,cover));
+  float gap=cover*1.211-.081+turbulence-uvv.y+(bedding-.5)*.061;
+  float snowbank=smoothstep(-.034,.057,gap);
+  float edgeMist=smoothstep(-.078,.018,gap)*.22*smoothstep(0.,.10,cover);
+  float accumulation=max(snowbank,edgeMist);
+  float raw=texture2D(erase,uvv).r,cleared=smoothstep(.27,.83,raw),ridge=smoothstep(.035,.41,raw)*(1.-smoothstep(.5,.87,raw));
+  float relief=(bed(q+.0038)-bed(q-.003)*.91)*3.1;
+  float crystal=pow(noise(q*540.+noise(q*139.)),9.);
+  float mid=noise(q*125.+vec2(0,age*.004))*noise(q*212.);
+  float slide=pow(noise(vec2(q.x*190.,q.y*16.+age*.28)),17.)*noise(p*7.);
+  float bulk=mix(.965,1.,smoothstep(.24,.58,bedding+.1*mid));
+  // Once fully snowed in, the unbrushed film is opaque; the card never ghosts.
+  bulk=mix(bulk,1.,smoothstep(.974,1.,cover)*(1.-clearOut));
+  float thickness=bulk*(1.-cleared);
+  float rim=smoothstep(.31,.51,max(abs(uvv.x-.5),abs(uvv.y-.5))+.09*(bedding-.5))*.34;
+  vec3 c=mix(vec3(.60,.65,.70),vec3(.91,.93,.92),smoothstep(.13,.75,bedding+.18*relief+.10*mid));
+  c+=vec3(.17,.15,.12)*(crystal*1.7+slide*.4+ridge*.9);
+  gl_FragColor=vec4(c,accumulation*thickness*mix(1.,rim,clearOut)+accumulation*ridge*.14*(1.-clearOut));
+  #include <colorspace_fragment>
+ }`});
+ const sheet=add(new T.PlaneGeometry(1,1),film,0,0,0,1,1,1,frost);sheet.renderOrder=999;
+ const pos=new T.Vector3(),rot=new T.Quaternion(),sample=new T.Vector3();
+ const introGroup=new T.Group();scene.add(introGroup);introGroup.position.set(-5.76,0,-7.83);
+ rig.updateMatrixWorld(true);const targets=[],colors=[];
+ rig.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.material.color)return;
+  const a=o.geometry.getAttribute('position');if(!a)return;
+  let n=Math.min(85,Math.max(13,Math.floor(a.count*.068)));
+  for(let k=0;k<n;k++){const i=Math.floor(rand()*a.count);sample.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);targets.push(sample.x,sample.y,sample.z);let c=o.material.color;colors.push(c.r,c.g,c.b);}
+ });
+ const introN=targets.length/3,introGeo=new T.BufferGeometry(), introF=new Float32Array(introN*3),starts=new Float32Array(introN*4);
+ introGeo.setAttribute('position',new T.BufferAttribute(introF,3).setUsage(T.DynamicDrawUsage));introGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ for(let i=0;i<introN;i++)starts.set([rand(),rand(),rand(),rand()],i*4);
+ const introMat=new T.PointsMaterial({size:.032,vertexColors:true,transparent:true,depthWrite:false});const introSprites=new T.Points(introGeo,introMat);introSprites.frustumCulled=false;introGroup.add(introSprites);
+ function setIntro(f,time=0){
+  f=clamp(f);if(f>0)groove.visible=false;if(f===0){introGroup.visible=false;routeLength=0;return;}
+  if(rig.parent!==introGroup)introGroup.add(rig);
+  introGroup.position.y=(options.groundHeight?.(-5.76,-7.83)??0)+.032;introGroup.rotation.y=0;
+  const scale=carriageScale();
+  introGroup.visible=true;group.visible=false;rig.visible=f>.92;rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.scale.setScalar(scale*smooth(.91,1,f));introSprites.visible=f>.07&&f<1;
+  if(introSprites.visible){for(let i=0;i<introN;i++){const id=i*4,a=starts[id],b=starts[id+1],c=starts[id+2],d=starts[id+3],v=smooth(.07+d*.23,.91+d*.055,f),j=i*3;introF[j]=lerp((a-.5)*6,targets[j]*scale,v)+(1-v)*Math.sin(3*b+time*.8)*.6;introF[j+1]=lerp(3+c*5,targets[j+1]*scale,v);introF[j+2]=lerp((b-.5)*5,targets[j+2]*scale,v);}introGeo.attributes.position.needsUpdate=true;introMat.opacity=smooth(.07,.27,f)*(1-smooth(.91,1,f))}
+ }
+ // World path: straight line behind the fir, right-hand sweep, then a tightening
+ // foreground slide. Speed and velocity are C1 at the authored keys.
+ const road=[
+  [0,-5.76,-7.83,0,0],[.052,-5.76,-7.83,0,0],[.314,4.77,-7.83,39.6,0],
+  [.540,7.65,.63,-1.8,43.2],[.705,3.96,7.92,-48.6,36],[.835,-3.82,10.13,-64.8,2.7],[1,-13.86,9.22,-52.2,-7.2]
+ ];
+ const tangent=()=>Math.tan(camera.fov*Math.PI/360)/camera.zoom;
+ function carriageScale(){return .78*lerp(.79,1.03,smooth(.50,1.40,camera.aspect));}
+ const invRot=new T.Quaternion(),rigHeading=new T.Quaternion(),rigEuler=new T.Euler(0,0,0,'YXZ'),toLocal=new T.Vector3();
+ function approvedPath(t){
+  let i=0;while(i<road.length-2&&t>road[i+1][0])i++;
+  const a=road[i],b=road[i+1],dt=b[0]-a[0],u=clamp((t-a[0])/dt),v=u*u,w=v*u;
+  const aa=2*w-3*v+1,bb=-2*w+3*v,cc=(w-2*v+u)*dt,dd=(w-v)*dt;
+  const av=(6*v-6*u)/dt,bv=-av,cv=3*v-4*u+1,dv=3*v-2*u;
+  // Give the sleigh nose and reins extra clearance when they rotate inward by the lowest boughs.
+  const bumpPhase=clamp((t-.464)/.265)*Math.PI,bump=.32*Math.sin(bumpPhase)**2;
+  const bumpDx=t>.464&&t<.729?.32*Math.sin(2*bumpPhase)*Math.PI/.265:0;
+  const x=aa*a[1]+bb*b[1]+cc*a[3]+dd*b[3]+bump,z=aa*a[2]+bb*b[2]+cc*a[4]+dd*b[4];
+  const dx=av*a[1]+bv*b[1]+cv*a[3]+dv*b[3]+bumpDx,dz=av*a[2]+bv*b[2]+cv*a[4]+dv*b[4];
+  // Bring the right sweep nearer to the tree without altering the straight pass or exit.
+  const arc=clamp((t-.314)/.45)*Math.PI,inset=.67*Math.sin(arc)**2;
+  if(inset<1e-10)return [x,z,dx,dz];
+  const r=Math.hypot(x,z),dr=(x*dx+z*dz)/r,di=.67*Math.sin(2*arc)*Math.PI/.45;
+  const k=1-inset/r,dk=(inset*dr/r-di)/r;
+  return [x*k,z*k,dx*k+x*dk,dz*k+z*dk];
+ }
+ const parkX=-5.76, backZ=-7.83, lead=.17, spliceAt=.13, joinSpeed=12.24;
+ const entryRay=new T.Vector3(),entryCamera=new T.Vector3();let entryX=parkX-10;
+ function setEntry(){
+  camera.updateWorldMatrix(true,false);camera.getWorldPosition(entryCamera);
+  entryRay.set(-1.045,-.25,.7).unproject(camera).sub(entryCamera);
+  const distance=(backZ-entryCamera.z)/Math.min(-.001,entryRay.z);
+  entryX=Math.min(parkX-1.5,entryCamera.x+entryRay.x*distance-(deer?4.5:2.4)*carriageScale());
+ }
+ function move1(t,ta,tb,a,b,va,vb){
+  const dt=tb-ta,u=clamp((t-ta)/dt),v=u*u,w=v*u;
+  return [(2*w-3*v+1)*a+(-2*w+3*v)*b+(w-2*v+u)*dt*va+(w-v)*dt*vb,
+   (6*v-6*u)*(a-b)/dt+(3*v-4*u+1)*va+(3*v-2*u)*vb];
+ }
+ function path(t){
+  if(t>=spliceAt)return approvedPath(t);
+  const join=approvedPath(spliceAt);
+  const xdx=t<0?move1(t,-lead,0,entryX,parkX,1.07*(parkX-entryX)/lead,joinSpeed):move1(t,0,spliceAt,parkX,join[0],joinSpeed,join[2]);
+  return [xdx[0],backZ,xdx[1],0];
+ }
+ // Re-time the unchanged spline by distance, not control-point progress. This removes
+ // the visible brake at the old entry/parking splice without moving any spatial pose.
+ const routeN=1600,routeDistances=new Float64Array(routeN+1);let routeLength=0,routeAspect=0;
+ function prepareRoute(){
+  if(routeAspect===camera.aspect&&routeLength>0)return;
+  routeAspect=camera.aspect;setEntry();routeLength=0;let a=path(-lead);routeDistances[0]=0;
+  for(let i=1;i<=routeN;i++){const b=path(lerp(-lead,1,i/routeN));
+   routeLength+=Math.hypot(b[0]-a[0],b[1]-a[1]);routeDistances[i]=routeLength;a=b;}
+ }
+ function motionProgress(raw){
+  prepareRoute();if(raw<=-lead)return -lead;if(raw>=1)return 1;
+  const d=clamp((raw+lead)/(1+lead))*routeLength;
+  let lo=0,hi=routeN;while(lo+1<hi){const m=(lo+hi)>>1;if(routeDistances[m]<d)lo=m;else hi=m;}
+  const mix=clamp((d-routeDistances[lo])/(routeDistances[hi]-routeDistances[lo]));
+  return lerp(-lead,1,(lo+mix)/routeN);
+ }
+ function playbackProgress(geometry){
+  prepareRoute();const i=clamp((geometry+lead)/(1+lead))*routeN,a=Math.min(routeN-1,Math.floor(i));
+  return lerp(-lead,1,lerp(routeDistances[a],routeDistances[a+1],i-a)/routeLength);
+ }
+ const snowOnset=.605,coverRiseSeconds=.75,flightSeconds=Math.max(.5,Number(options.flightSeconds)||4.8);
+ function flightTiming(){
+  const onsetPlayback=playbackProgress(snowOnset),impactPlayback=onsetPlayback+1.8/flightSeconds;
+  const fullPlayback=impactPlayback+coverRiseSeconds/flightSeconds,endPlayback=Math.max(1.025,fullPlayback+.074/flightSeconds);
+  return {onsetGeometry:snowOnset,onsetPlayback,impactPlayback,fullPlayback,endPlayback,secondsPerProgress:flightSeconds};
+ }
+ function flightEnd(){return flightTiming().endPlayback;}
+ function heading(t,at){
+  const [x,z,dx,dz]=at,travel=Math.hypot(dx,dz)>.02?Math.atan2(-dz,dx):0,intoFir=Math.atan2(z,-x);
+  const slip=smooth(.465,.655,t),d=intoFir-travel;return travel+Math.atan2(Math.sin(d),Math.cos(d))*slip;
+ }
+ function roll(t){return -.05*smooth(.32,.48,t)+.235*smooth(.49,.646,t)-.162*smooth(.65,.84,t);}
+ function terrain(x,z){return options.groundHeight?.(x,z)??0;}
+ function shoe(t,scale,rail,longitudinal,dst){
+  const at=path(t),[x,z]=at,angle=heading(t,at),hw=rail*.57*scale,tread=longitudinal*scale;
+  const rx=x+tread*Math.cos(angle)+hw*Math.sin(angle),rz=z-tread*Math.sin(angle)+hw*Math.cos(angle);
+  return dst.set(rx,terrain(rx,rz)+.021,rz);
+ }
+ const deer=options.makeReindeer?.(T),partner=options.makeReindeer?.(T);
+ const pair=[{deer,depth:0,lateral:-.21,size:.83,phase:0},{deer:partner,depth:-.28,lateral:.88,size:.81,phase:1.52}].filter(item=>item.deer?.root);
+ const deerAnchor=new T.Vector3(),towStart=new T.Vector3(),towEnd=new T.Vector3(),rotInverse=new T.Quaternion(),rigOrigin=new T.Vector3();
+ const traces=[];
+ const leather=new T.MeshStandardMaterial({color:0x704633,roughness:.83});
+ for(const [index,item] of pair.entries()){
+  item.deer.root.scale.setScalar(item.size);rig.add(item.deer.root);
+  for(const side of [-1,1]){
+   const ring=(index===0?-.68:.68)+side*.13;
+   const geo=new T.TubeGeometry(new T.LineCurve3(new T.Vector3(2.05,1.18,ring),new T.Vector3(3.2,.72,item.lateral+side*.17)),12,.014,6,false);
+   const strap=add(geo,leather,0,0,0);strap.frustumCulled=false;traces.push({item,side,ring,strap});
+  }
+ }
+
+ function articulateDeer(t,at,scale,y,raw){
+  if(!pair.length)return;
+  const [px,pz,dx,dz]=at,ang=heading(t,at),travel=Math.atan2(-dz,dx);
+  const twist=travel-ang,bankTurn=Math.atan2(Math.sin(twist),Math.cos(twist));
+  const slide=smooth(.476,.635,t),lateral=slide*.31,depth=2.67-.24*slide;
+  rigOrigin.set(px,y,pz);
+  rotInverse.copy(rigHeading).invert();
+  const speed=Math.min(1,routeLength/((1+lead)*34));
+  const phase=(raw+lead)*(34+10*speed)+smooth(.3,.9,t)*4.5;
+  const tip=Math.max(-.61,Math.min(.61,bankTurn))*.76*slide;
+  for(const item of pair){
+   const d=item.deer;
+   deerAnchor.set(depth+item.depth,0,lateral+item.lateral).multiplyScalar(scale).applyQuaternion(rigHeading).add(rigOrigin);
+   deerAnchor.y=terrain(deerAnchor.x,deerAnchor.z)+.026;
+   d.root.position.copy(deerAnchor.sub(rigOrigin).applyQuaternion(rotInverse).multiplyScalar(1/scale));
+   d.root.rotation.set(-rigEuler.x*.78,tip,-rigEuler.z*.69);
+   d.update(phase+item.phase,Math.max(-1,Math.min(1,bankTurn*1.2)),.57+speed*.43);
+   d.root.updateMatrixWorld(true);
+  }
+  for(const {item,side,ring,strap} of traces){
+   const d=item.deer,buffer=strap.geometry.attributes.position,arr=buffer.array;
+   towStart.set(2.05,1.18,ring);
+   const buckle=(side===1?d.harnessL:d.harnessR)||d.harness;
+   if(buckle){buckle.getWorldPosition(towEnd);rig.worldToLocal(towEnd);}
+   else towEnd.copy(d.root.position).add(new T.Vector3(.33,.82,side*.19));
+   for(let j=0;j<=12;j++){
+    const v=j/12,x=lerp(towStart.x,towEnd.x,v),y=lerp(towStart.y,towEnd.y,v)-.045*Math.sin(Math.PI*v),z=lerp(towStart.z,towEnd.z,v);
+    for(let k=0;k<=6;k++){
+     const a=k*Math.PI/3,index=(j*7+k)*3,rad=.014;
+     arr[index]=x;arr[index+1]=y+Math.cos(a)*rad;arr[index+2]=z+Math.sin(a)*rad;
+    }
+   }
+   buffer.needsUpdate=true;
+  }
+ }
+ const lastSnow={t:0,raw:0,scrape:0,visible:0,granules:0,powder:0,mist:0,landed:0,firstBirth:null,firstHit:null,hitPlayback:null,minLift:null,cover:0,hitUv:[0,0]};
+ const contactMin=snowOnset,contactMax=.856,contactN=64,contacts=Array.from({length:contactN},()=>({a:new T.Vector3(),b:new T.Vector3(),x:0,z:0,slip:0,tail:0,total:0,t:0}));
+ const shoeBefore=new T.Vector3(),shoeAfter=new T.Vector3(),snowWorld=new T.Vector3();
+ let contactScale=-1,contactTotal=0;
+ function sampleRunner(t,scale,q){
+  const at=path(t),angle=heading(t,at);
+  shoe(t,scale,-1,-1.38,q.a);shoe(t,scale,1,-1.38,q.b);
+  shoe(t-.002,scale,-1,-1.38,shoeBefore);shoe(t+.002,scale,-1,-1.38,shoeAfter);
+  q.x=(shoeAfter.x-shoeBefore.x)/.004;q.z=(shoeAfter.z-shoeBefore.z)/.004;
+  const perpendicular=q.x*Math.sin(angle)+q.z*Math.cos(angle);
+  q.slip=Math.abs(perpendicular);q.tail=Math.sin(angle);q.t=t;
+ }
+ function setupContacts(scale){
+  if(Math.abs(contactScale-scale)<1e-8)return;contactScale=scale;contactTotal=0;
+  for(let i=0;i<contactN;i++){
+   const q=contacts[i],t=lerp(contactMin,contactMax,i/(contactN-1));
+   sampleRunner(t,scale,q);
+   // This distribution remains fixed: it times the existing lens-bound impact.
+   contactTotal+=smooth(5.5,28,q.slip)*smooth(.03,.77,q.tail)*smooth(contactMin,.677,t)*(1-smooth(.787,contactMax,t));
+   q.total=contactTotal;
+  }
+ }
+ function snowFrame(t,raw,scale,depth,timing){
+  const qa=lastSnow;qa.t=t;qa.raw=raw;qa.scrape=qa.visible=qa.granules=qa.powder=qa.mist=qa.landed=qa.cover=0;qa.firstBirth=qa.firstHit=qa.hitPlayback=qa.minLift=null;qa.hitUv=[0,0];
+  spray.visible=powder.points.visible=mist.points.visible=raw>=timing.onsetPlayback&&raw<timing.fullPlayback;
+  if(raw<timing.onsetPlayback)return 0;
+  if(raw>=timing.fullPlayback){qa.cover=1;qa.hitPlayback=timing.impactPlayback;qa.firstHit=motionProgress(timing.impactPlayback);return 1;}
+  setupContacts(scale);
+  let xHit=0,yHit=0,shine=0,firstHit=Infinity;
+  const ratio=tangent(),aspect=camera.aspect,pointDepth=Math.max(.28,depth*.89);
+  for(let i=0;i<seeds.length;i++){
+   const [a,b,c,d,e,f]=seeds[i],kind=i<nClump?0:i<nClump+nPowder?1:2;
+   // Stratify each material across the CDF rather than triggering one rigid wall of snow.
+   const normalized=kind===0?((i+a)/nClump):kind===1?((i-nClump+a)/nPowder):((i-nClump-nPowder+a)/nMist);
+   const rank=normalized*contactTotal;
+   let k0=0,k1=contactN-1;while(k0+1<k1){const m=(k0+k1)>>1;if(contacts[m].total<rank)k0=m;else k1=m;}
+   const leading=kind===1&&i-nClump<13;
+   if(leading){k0=0;k1=1;}
+   const p=contacts[k0],q=contacts[k1],u=leading?0:clamp((rank-p.total)/Math.max(.001,q.total-p.total)),birth=lerp(p.t,q.t,u);
+   const born=playbackProgress(birth);
+   qa.firstBirth=qa.firstBirth===null?birth:Math.min(qa.firstBirth,birth);
+   const s0=d>.85?p.b:p.a,s1=d>.85?q.b:q.a;
+   snowWorld.copy(s0).lerp(s1,u).sub(pos).applyQuaternion(invRot);
+   const sx=snowWorld.x,sy=snowWorld.y,sz=snowWorld.z,slip=lerp(p.slip,q.slip,u),tail=lerp(p.tail,q.tail,u);
+   const thrown=leading||b<(kind===0?.36:kind===1?.84:.32)*(.64+.36*smooth(.31,.89,tail));
+   const vent=smooth(.602,.754,birth),across=leading?.54+c*.36:lerp(.63,-.62,vent)+(c-.51)*(1.25+vent*.70);
+   // The high powder curl is airborne, but the weight of what actually arrives is
+   // aimed below the lens axis so the screen first fills from its lower edge.
+   const up=leading?-.97+.17*d:lerp(-1.04,-.67,vent)+(d-.48)*.72;
+   const rx=across*pointDepth*ratio*aspect,ry=up*pointDepth*ratio;
+   const hitAt=timing.impactPlayback+(leading?(i-nClump)*.0032:(.014+.16*e+.07*vent))/flightSeconds;
+   const flight=Math.max(.04,hitAt-born),stamp=thrown&&Math.abs(across)<1.09&&up>=-1.10&&up<=-.67;
+   if(stamp){
+    firstHit=Math.min(firstHit,hitAt);
+    if(raw>=hitAt){qa.landed++;const fresh=Math.exp(-34*(raw-hitAt))*(kind===0?.12:kind===1?1:1.34);
+     xHit+=(across*.5+.5)*fresh;yHit+=(up*.5+.5)*fresh;shine+=fresh;
+    }
+   }
+   const age=(raw-born)/(thrown?flight:(.48+.31*e+(kind===2?.40:0))/flightSeconds),life=clamp(age),live=age>0&&age<1;
+   const drag=kind===0?.80:kind===1?1.75:2.45,travel=thrown?life*(.49+.51*life):(1-Math.exp(-drag*life))/(1-Math.exp(-drag));
+   const liveFade=smooth(0,.14,life)*(1-smooth(.64,1,life));
+   const jitter=Math.sin(life*4.6+c*9.4)*life*(1-life), parabolic=life*(1-life)*4;
+   let x,y,z;
+   if(thrown){
+    const grow=kind===0?.30:kind===1?.83:1.05;
+    const sheared=life*(1-life)*4*(kind===0?.42:1.12)*((c-.5)*1.93+(f-.5)*.57-.20);
+    x=lerp(sx,rx,travel)+sheared+jitter*(kind===0?.12:.37+e*.50);
+    z=lerp(sz,-pointDepth,travel);
+    y=lerp(sy,ry,travel)+parabolic*grow*(.24+.65*f)+jitter*(kind===2?.21:.13);
+   }else{
+    // Heavier wet grains stay low along the runner's outward wake instead of all magically reaching the lens.
+    const dir=Math.sign(lerp(p.x,q.x,u))||-1;
+    const swerve=kind===2?1.50+1.37*f:.30+1.13*f;
+    x=sx+travel*(dir*swerve+(c-.5)*1.28)+jitter*.76;
+    z=sz+travel*(.57+1.34*d);
+    const lift=kind===0?.09+e*.23:kind===2?.09+e*.28:.26+e*.52;
+    y=sy+parabolic*lift+life*life*(kind===2?.18*e:-.048);
+   }
+   if(live){qa.visible++;qa.scrape=Math.max(qa.scrape,slip);qa.minLift=qa.minLift===null?y-sy:Math.min(qa.minLift,y-sy);if(kind===0)qa.granules++;else if(kind===1)qa.powder++;else qa.mist++;}
+   if(kind===0){
+    dummy.position.set(x,y,z);dummy.rotation.set(life*(.7+e*7),life*(2+f*9),life*(1+d*8));const sz0=(live?.006+.013*e*e:0)*liveFade;
+    dummy.scale.set(sz0,sz0*(.71+.51*f),sz0*(.80+.42*a));dummy.updateMatrix();spray.setMatrixAt(i,dummy.matrix);
+   }else{
+    const out=kind===1?powder:mist,j=kind===1?i-nClump:i-nClump-nPowder;
+    out.coords.set([x,y,z],j*3);out.power[j]=live?liveFade*(kind===2?(thrown?.074+.124*f:.11+.23*f):.36+.54*f):0;
+    out.sizes[j]=kind===2?(144+231*d)*(1+life*.94):4+31*d**2;
+   }
+  }
+  spray.instanceMatrix.needsUpdate=true;for(const o of [powder,mist])for(const attr of Object.values(o.g.attributes))attr.needsUpdate=true;
+  qa.hitPlayback=Number.isFinite(firstHit)?firstHit:null;
+  qa.firstHit=qa.hitPlayback===null?null:motionProgress(qa.hitPlayback);
+  if(shine>0)qa.hitUv=[xHit/shine,yHit/shine];
+  // A slightly quicker final rise; it still starts only when 3D snow hits.
+  const elapsed=qa.hitPlayback===null?0:clamp((raw-qa.hitPlayback)/(coverRiseSeconds/flightSeconds));
+  qa.cover=elapsed*.58+smooth(0,1,elapsed)*.42;return qa.cover;
+ }
+ const windOrigin=new T.Vector3(),windPoint=new T.Vector3(),puffInView=new T.Vector3();
+ const wakeMin=snowOnset,wakeN=79,wakeContacts=Array.from({length:wakeN},()=>({a:new T.Vector3(),b:new T.Vector3()}));
+ let wakeScale=-1,plumeQA={rows:0,origin:null,head:null,travel:0,width:0,height:0,pressure:0,toward:0,leadTip:null,leadOrigin:null,leadTravel:0};
+ function setupWake(scale){
+  if(Math.abs(wakeScale-scale)<1e-8)return;wakeScale=scale;
+  for(let i=0;i<wakeN;i++){
+   const t=lerp(wakeMin,contactMax,i/(wakeN-1)),q=wakeContacts[i];sampleRunner(t,scale,q);
+   const a=heading(t-.003,path(t-.003)),b=heading(t+.003,path(t+.003));
+   q.turn=Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))/.006;
+  }
+ }
+ function plumeFrame(raw,scale,timing){
+  ribbon.visible=raw>=timing.onsetPlayback&&raw<timing.impactPlayback+.17/flightSeconds;
+  plumeQA={rows:0,origin:null,head:null,travel:0,width:0,height:0,pressure:0,toward:0,leadTip:null,leadOrigin:null,leadTravel:0};
+  if(!ribbon.visible)return;
+  setupWake(scale);rbMaterial.uniforms.wakeAge.value=raw;let nearest=Infinity;
+  const buildup=clamp((raw-timing.onsetPlayback)/(timing.impactPlayback-timing.onsetPlayback));
+  const sinceOnset=(raw-timing.onsetPlayback)*flightSeconds;
+  // Give the freshly lifted pocket more body without enlarging the approaching wave.
+  const rearBloom=smooth(0,.08,sinceOnset)*(1-smooth(.67,1.39,sinceOnset));
+  const focal=tangent(),frostDepth=Math.max(.34,camera.near*1.12),filmY=-.76;
+  for(let layer=0;layer<2;layer++)for(let row=0;row<ribbonRows;row++){
+   const rank=row/(ribbonRows-1),birth=lerp(snowOnset,.844,rank**1.8),born=playbackProgress(birth);
+   const n=clamp((birth-wakeMin)/(contactMax-wakeMin))*(wakeN-1),i=Math.floor(n),g=n-i,p=wakeContacts[i],q=wakeContacts[Math.min(wakeN-1,i+1)];
+   windOrigin.copy(p.a).lerp(q.a,g);
+   const dx=pos.x-windOrigin.x,dz=pos.z-windOrigin.z,len=Math.max(.001,Math.hypot(dx,dz));
+   const sideX=dz/len,sideZ=-dx/len,seed=(row*.61803399+layer*.33)%1;
+   const hit=timing.impactPlayback+(rank*.1+layer*.036)/flightSeconds;
+   const age=clamp((raw-born)/Math.max(.045,hit-born)),alive=raw>born&&raw<hit;
+   const shove=age*(.40+.60*age),lift=Math.sin(Math.PI*age),curl=Math.sin(raw*14+rank*7+layer*.60);
+   const rz=-frostDepth*.91,rx=(.68+(seed-.5)*.68-rank*.33)*focal*-rz*camera.aspect,ry=(filmY+(seed-.5)*.30)*focal*-rz;
+   // Designed endpoint is lower-right of the actual camera, reached only after the physical flight interval.
+   windPoint.set(rx,ry,rz).applyQuaternion(rot).add(pos);
+   const pocket=rearBloom*(1-smooth(.45,.80,age));
+   const flickOut=(1-Math.exp(-Math.max(0,raw-born)*flightSeconds*9))*pocket;
+   const spill=(.14+rank*.48+layer*.11)*lift+(.30+layer*.10)*flickOut;
+   const x=lerp(windOrigin.x,windPoint.x,shove)+sideX*spill,
+    y=lerp(windOrigin.y,windPoint.y,shove)+lift*(.14+layer*.31+curl*.11)+flickOut*(.05+layer*.08),
+    z=lerp(windOrigin.z,windPoint.z,shove)+sideZ*spill;
+   const flick=(1-Math.exp(-Math.max(0,raw-born)*flightSeconds*10))*(1-smooth(.12,.46,age));
+   const widthRaw=(1+.42*pocket)*(.19+.14*flick+(.47+layer*.29)*age+(.80+.10*layer)*age*age)*(.79+.34*seed);
+   const heightRaw=(1+.43*pocket)*(.122+.12*flick+(.19+.20*layer)*age+(.43+.19*layer)*age*age)*(.81+.31*seed);
+   puffInView.set(x,y,z).sub(pos).applyQuaternion(invRot);
+   const depth=-puffInView.z,near=1-smooth(.49,2.43,depth);
+   // Keep the last wisps low and finite-size through the lens's near perspective.
+   // The actual film is the only layer allowed to obscure the full view.
+   const width=Math.min(widthRaw,Math.max(.025,depth*focal*camera.aspect*lerp(1.72,.63,near)));
+   const puffHeight=Math.min(heightRaw,Math.max(.023,depth*focal*lerp(1.05,.22,near)));
+   if(layer===0&&row===0){plumeQA.leadTip=[x,y,z];plumeQA.leadOrigin=windOrigin.toArray();
+    plumeQA.leadTravel=Math.hypot(x-windOrigin.x,y-windOrigin.y,z-windOrigin.z);}
+   const scrape=lerp(p.slip,q.slip,g),force=.54+.46*smooth(6,24,scrape);
+   const power=alive?(layer===0?.42:.34)*force*smooth(0,.028,age)*(1-smooth(.85,1.,age))*(.48+.52*buildup)*(1+.48*flick)*(1+.10*pocket)*smooth(.275,.73,depth):0;
+   if(power>.024){plumeQA.width=Math.max(plumeQA.width,widthRaw*2);plumeQA.height=Math.max(plumeQA.height,heightRaw*2);plumeQA.pressure=Math.max(plumeQA.pressure,power);}
+   if(layer===0&&power>.019){plumeQA.rows++;
+    if(!plumeQA.origin)plumeQA.origin=windOrigin.toArray();
+    const d=(pos.x-x)**2+(pos.z-z)**2;if(d<nearest){nearest=d;plumeQA.head=[x,y,z];plumeQA.toward=len-Math.sqrt(d);}
+    plumeQA.travel=Math.max(plumeQA.travel,Math.hypot(x-windOrigin.x,y-windOrigin.y,z-windOrigin.z));
+   }
+   for(let corner=0;corner<4;corner++){
+    const across=corner%2?1:-1,high=corner>1?1:-1;
+    const xx=width*(across+.18*high*Math.sin(birth*71+layer)),yy=puffHeight*high;
+    const k=(layer*ribbonRows+row)*4+corner;
+    windPoint.set(x+sideX*xx+dx/len*yy*.33,y+yy,z+sideZ*xx+dz/len*yy*.33).sub(pos).applyQuaternion(invRot);
+    rbPos[k*3]=windPoint.x;rbPos[k*3+1]=windPoint.y;rbPos[k*3+2]=windPoint.z;rbEnergy[k]=power;
+   }
+  }
+  rbGeo.attributes.position.needsUpdate=true;rbGeo.attributes.streamEnergy.needsUpdate=true;
+ }
+ function plumeDiagnostics(){return {...plumeQA,origin:plumeQA.origin?.slice()??null,head:plumeQA.head?.slice()??null,leadTip:plumeQA.leadTip?.slice()??null,leadOrigin:plumeQA.leadOrigin?.slice()??null};}
+ function snowDiagnostics(){return {...lastSnow,hitUv:lastSnow.hitUv.slice()};}
+ // CPU mirror of the visible leading edge for timeline and crop regressions.
+ function snowDensityAt(u,v){
+  const cover=lastSnow.cover;if(cover<=0)return 0;
+  const frac=x=>x-Math.floor(x),hash=(x,y)=>frac(Math.sin(x*127.1+y*311.7)*43758.5453);
+  const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=smooth(0,1,frac(x)),b=smooth(0,1,frac(y));return lerp(lerp(hash(i,j),hash(i+1,j),a),lerp(hash(i,j+1),hash(i+1,j+1),a),b);};
+  const x=(u-.5)*camera.aspect,y=v-.5,qx=x+noise(x*4+4.1,y*4+4.1)*.035,qy=y+noise(x*4+6.1,y*4+6.1)*.035;
+  const rough=noise(qx*9,qy*9)*.42+noise(qx*19,qy*19)*.31+noise(qx*49,qy*49)*.17+noise(qx*125,qy*125)*.1;
+  const surge=(.112*(noise(x*6.2,cover*3.1)-.5)+.058*(noise(x*21+(v+cover)*3.2,cover*7.1)-.5)+(u-.5)*.101)*smooth(0,.17,cover)*(1-smooth(.83,1,cover));
+  const gap=cover*1.211-.081+surge-v+(rough-.5)*.061;
+  return Math.max(smooth(-.034,.057,gap),smooth(-.078,.018,gap)*.22*smooth(0,.10,cover));
+ }
+ const steps=44,grooveGeo=new T.BufferGeometry(),grooveN=(steps-1)*12,grooveP=new Float32Array(grooveN*3),grooveUV=new Float32Array(grooveN*2);
+ grooveGeo.setAttribute('position',new T.BufferAttribute(grooveP,3).setUsage(T.DynamicDrawUsage));grooveGeo.setAttribute('uv',new T.BufferAttribute(grooveUV,2));
+ const grooveMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,uniforms:{opacity:{value:0}},
+  vertexShader:'varying vec2 way;void main(){way=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 way;uniform float opacity;void main(){float x=abs(way.x-.5)*2.;float line=1.-smoothstep(.21,1.,x);float y=pow(max(0.,sin(3.14159*way.y)),.51);float streak=.77+.19*sin(way.y*227.)+.039*sin(way.y*487.);gl_FragColor=vec4(.44,.51,.58,opacity*line*y*streak);#include <colorspace_fragment>
+ }`.replace(';#include',';\n#include')});
+ const groove=new T.Mesh(grooveGeo,grooveMat);groove.frustumCulled=false;groove.visible=false;scene.add(groove);const laneA=[],laneB=[],pcm=new T.Vector3();
+ for(let rail=0;rail<2;rail++)for(let k=0;k<steps-1;k++)for(let j=0;j<6;j++){const idx=(rail*(steps-1)*6+k*6+j)*2;grooveUV.set([[0,0],[1,0],[0,1],[1,0],[1,1],[0,1]][j],idx);grooveUV[idx+1]=(k+grooveUV[idx+1])/(steps-1)}
+ function updateGroove(t,scale){
+  groove.visible=t>.608&&t<.990;if(!groove.visible)return;
+  const end=Math.min(t,.872);
+  for(let j=0;j<steps;j++){const pr=lerp(.596,end,j/(steps-1));
+   for(let rail=0;rail<2;rail++){shoe(pr,scale,rail===0?-1:1,-1.24,pcm);
+    (rail===0?laneA:laneB)[j]??=new T.Vector2();(rail===0?laneA:laneB)[j].set(pcm.x,pcm.z);}
+  }
+  for(let rail=0;rail<2;rail++){const path=rail===0?laneA:laneB;
+   for(let j=0;j<steps-1;j++){const a=path[j],b=path[j+1],x=b.x-a.x,z=b.y-a.y,len=Math.max(.00001,Math.hypot(x,z));
+    for(let k=0;k<6;k++){const i=(rail*(steps-1)*6+j*6+k)*3,point=k===0||k===1||k===3?a:b,side=k===0||k===2||k===5?-1:1,off=side*.073*scale;
+     const wx=point.x-z/len*off,wz=point.y+x/len*off;grooveP[i]=wx;grooveP[i+1]=(options.groundHeight?.(wx,wz)??0)+.016;grooveP[i+2]=wz;
+    }
+   }
+  }
+  grooveGeo.attributes.position.needsUpdate=true;grooveMat.uniforms.opacity.value=.48*smooth(.608,.69,t)*(1-smooth(.89,.99,t));
+ }
+ function update(t,viewportHeight=0,clearOut=0,time=0){
+  clock=time;const timing=flightTiming(),raw=Math.max(-lead,Math.min(timing.endPlayback,t));t=motionProgress(raw);clearOut=clamp(clearOut);if(rig.parent!==group)group.add(rig);
+  introGroup.visible=false;group.visible=true;camera.updateWorldMatrix(true,false);camera.getWorldPosition(pos);camera.getWorldQuaternion(rot);invRot.copy(rot).invert();group.position.copy(pos);group.quaternion.copy(rot);
+  const at=path(t);
+  if(raw>1){const run=(raw-1)*routeLength/(1+lead),dir=Math.hypot(at[2],at[3]);at[0]+=run*at[2]/dir;at[1]+=run*at[3]/dir;}
+  const [px,pz]=at,scale=carriageScale(),y=terrain(px,pz)+.032+.027*smooth(.09,.36,t)-.026*smooth(.55,.73,t);
+  rig.position.copy(toLocal.set(px,y,pz).sub(pos).applyQuaternion(invRot));
+  rigEuler.set(roll(t),heading(t,at),.025*smooth(.16,.34,t)-.051*smooth(.48,.64,t)+.026*smooth(.69,.90,t),'YXZ');
+  rig.quaternion.copy(rigHeading.setFromEuler(rigEuler)).premultiply(invRot);rig.scale.setScalar(scale);rig.visible=raw<Math.min(timing.endPlayback,1.16);group.updateMatrixWorld(true);articulateDeer(t,at,scale,y,raw);
+  updateGroove(t,scale);
+  const lightEnd=Math.min(1.14,timing.impactPlayback+.82/flightSeconds),localLight=smooth(-lead,-lead+.12,raw)*(1-smooth(lightEnd-.115,lightEnd,raw));
+  key.intensity=60*localLight;fill.intensity=4.8*localLight;key.position.copy(rig.position);key.position.x+=2;key.position.y+=3;key.position.z+=4;
+  const depth=Math.max(.35,camera.near*1.12),height=2*depth*tangent();
+  const cover=snowFrame(t,raw,scale,depth,timing);plumeFrame(raw,scale,timing);
+  sheet.position.z=-depth;sheet.scale.set(height*camera.aspect*filmOverscan,height*filmOverscan,1);if(camera.view&&camera.view.enabled){const vw=camera.view;sheet.position.x=((vw.offsetX+vw.width/2)/vw.fullWidth*2-1)*height*camera.aspect/2;sheet.position.y=-((vw.offsetY+vw.height/2)/vw.fullHeight*2-1)*height/2;}else{sheet.position.x=0;sheet.position.y=0;}
+  brush.points.visible=raw>=timing.fullPlayback&&time-prevBrush<.57;
+  if(brush.points.visible){for(let i=0;i<brushN;i++){const q=puffs[i],a=clamp((time-q.at)/.51),d=depth*.91;
+   brush.coords.set([(q.u+q.x*a-.5)*height*camera.aspect*.91,(q.v+q.y*a-.5-.037*a*a)*height*.91,-d],i*3);brush.power[i]=.55*(1-a)**1.5;brush.sizes[i]=d*(2+(i%4));}
+   for(const x of Object.values(brush.g.attributes))x.needsUpdate=true;
+  }
+  film.uniforms.cover.value=cover;film.uniforms.clearOut.value=clearOut;film.uniforms.aspect.value=camera.aspect;film.uniforms.age.value=time;sheet.visible=cover>0;
+  // The pale card must never shine through the still-open part of the frame.
+  paperGroup.visible=raw>=timing.fullPlayback;let alpha=smooth(timing.fullPlayback,Math.min(timing.endPlayback,timing.fullPlayback+.064/flightSeconds),raw);paperMesh.material.opacity=alpha;paperShadow.material.uniforms.shade.value=.33*alpha;
+  const {angle,offset,width:widthRatio,height:heightRatio}=paperPose(camera.aspect,depth);
+  const paperScale=height*(depth+.052)/depth;
+  paperGroup.position.set(offset*paperScale,0,-depth-.052);paperGroup.rotation.z=angle;
+  paperGroup.scale.set(paperScale*widthRatio,paperScale*heightRatio,1);
+  // Once the wipe finishes, composite the same stationery at display density.
+  // The scene's adaptive WebGL resolution still applies to the moving snow.
+  const previewWanted=Boolean(letterPreview&&paperGroup.visible&&clearOut===1&&viewportHeight>0);
+  const width=widthRatio*viewportHeight,heightPx=heightRatio*viewportHeight;
+  if(!paperCanvas||paperGroup.visible){
+   const displayDensity=Math.max(width/paperWLogical,heightPx/paperHLogical)*(globalThis.devicePixelRatio||1);
+   drawLetter(previewWanted?Math.min(3,Math.max(1,displayDensity*1.25)):0);
+  }
+  if(previewWanted&&paperCanvas){
+   if(!previewMounted){letterPreview.append(paperCanvas);previewMounted=true;}
+   const left=offset*viewportHeight,layout=[width,heightPx,left,angle].join('/');
+   if(layout!==previewLayout){
+    previewLayout=layout;
+    letterPreview.style.width=width+'px';letterPreview.style.height=heightPx+'px';
+    letterPreview.style.left='calc(50% + '+left+'px)';
+    letterPreview.style.transform='translate(-50%,-50%) rotate('+(-angle)+'rad)';
+   }
+  }
+  const showingPreview=previewWanted&&previewMounted;
+  paperMesh.visible=!showingPreview;
+  if(letterPreview&&letterPreview.hidden===showingPreview)letterPreview.hidden=!showingPreview;
+ }
+ const letterLocalRay=new T.Ray(),letterInverse=new T.Matrix4();
+ function letterContains(ray){
+  if(!paperGroup.visible)return false;
+  paperMesh.updateWorldMatrix(true,false);
+  letterLocalRay.copy(ray).applyMatrix4(letterInverse.copy(paperMesh.matrixWorld).invert());
+  const {origin,direction}=letterLocalRay;
+  if(Math.abs(direction.z)<1e-6)return false;
+  const d=-origin.z/direction.z;
+  return d>=0&&Math.abs(origin.x+d*direction.x)<=.505&&Math.abs(origin.y+d*direction.y)<=.505;
+ }
+ function dispose(){
+  disposed=true;customPaperPhoto=defaultPaperPhoto=null;
+  scene.remove(group);scene.remove(introGroup);scene.remove(groove);grooveGeo.dispose();grooveMat.dispose();let gs=new Set(),ms=new Set();
+  for(const root of [group,introGroup])root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);if(o.isInstancedMesh)o.dispose()});
+  gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());maskTexture.dispose();paperTexture?.dispose();
+  if(previewMounted){letterPreview.hidden=true;paperCanvas.remove();}
+  paperBackground=paperCanvas=paperTexture=null;
+ }
+ return {group,rig,reindeer:deer?.root,letterContains,update,trace,sampleMask,resetTrace,maskTexture,setIntro,setLetter,snowDiagnostics,plumeDiagnostics,snowDensityAt,motionProgress,playbackProgress,flightTiming,flightEnd,dispose};
+}
+
+return {createSleighSequence};
+})();
+// ================= 木牌（雪夜来信原版 makeBell） =================
+let BELL_WAIT=1e30;            // 落下计时起点：初始藏起，等“绽放后 5 秒”再触发原版入场
+const BELL_LAND=.77;
+const clip=x=>Math.min(1,Math.max(0,x));
+const ease=x=>{const y=clip(x);return y*y*(3-2*y)};
+function makeBell(T,camera){
+ const root=new T.Group();root.visible=false;camera.add(root);
+ const cordPivot=new T.Group();root.add(cordPivot);
+ const edge=new T.MeshStandardMaterial({color:0xffce77,metalness:.50,roughness:.24,emissive:0xd09542,emissiveIntensity:.44,fog:false});
+ // Handed candy-stripe textile. The small periodic weave is procedural;
+ // repeat.y follows the physical cord length so it never stretches.
+ const tw=64,th=64,pixels=new Uint8Array(tw*th*4);
+ for(let j=0;j<th;j++)for(let i=0;i<tw;i++){
+  const u=i/tw,v=j/th,k=(j*tw+i)*4,s=(u+v)%1;
+  const base=s<.27?[176,39,57]:s<.42?[250,225,176]:s<.74?[22,98,68]:s<.86?[250,225,176]:[176,39,57];
+  const weave=.91+.13*Math.sin((u*8+v*5)*Math.PI*2)*Math.cos((v*7-u*3)*Math.PI*2),furrow=.94+.06*Math.cos((u-v)*Math.PI*2);
+  for(let c=0;c<3;c++)pixels[k+c]=Math.min(255,base[c]*weave*furrow);
+  pixels[k+3]=255;
+ }
+ const stripes=new T.DataTexture(pixels,tw,th,T.RGBAFormat);
+ stripes.colorSpace=T.SRGBColorSpace;stripes.wrapT=T.RepeatWrapping;stripes.wrapS=T.RepeatWrapping;
+ stripes.magFilter=T.LinearFilter;stripes.minFilter=T.LinearMipmapLinearFilter;stripes.generateMipmaps=true;stripes.needsUpdate=true;
+ const wire=new T.MeshStandardMaterial({color:0xfff8df,map:stripes,roughness:.94,emissive:0xffffff,emissiveMap:stripes,emissiveIntensity:.36,fog:false});
+ const bell=new T.Group();bell.name='Merry Christmas • hand-lettered wooden hanging sign';cordPivot.add(bell);
+ const woodMat=new T.ShaderMaterial({uniforms:{uFade:{value:1.}},vertexShader:`
+ varying vec3 p,n;void main(){p=position;n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
+ uniform float uFade;
+ varying vec3 p,n;
+ void main(){
+  float warp=p.y+sin(p.x*10.+p.y*6.)*.024+sin(p.x*23.-1.4)*.008;
+  float knot=length((p.xy-vec2(.21,.08))*vec2(.55,2.3));
+  float grain=.55*sin(warp*170.+.5*sin(p.x*38.))+.24*sin(warp*355.)+.11*sin(knot*220.)*exp(-knot*7.);
+  vec3 c=mix(vec3(.115,.043,.019),vec3(.275,.126,.065),.48+.25*grain+.15*sin(warp*55.));
+  c*=.68+.32*abs(n.z);c+=vec3(.032,.016,.006)*(1.-smoothstep(.16,.34,length(p.xy)));
+  gl_FragColor=vec4(c,uFade);
+  #include <colorspace_fragment>
+ }`});
+ const profile=new T.Shape();
+ profile.moveTo(-.27,-.162);profile.lineTo(.27,-.162);profile.quadraticCurveTo(.284,-.162,.290,-.148);
+ profile.lineTo(.306,-.105);profile.lineTo(.325,-.089);profile.lineTo(.325,.088);profile.lineTo(.306,.104);
+ profile.lineTo(.290,.146);profile.quadraticCurveTo(.284,.164,.266,.164);profile.lineTo(-.267,.164);
+ profile.quadraticCurveTo(-.286,.164,-.290,.147);profile.lineTo(-.306,.106);profile.lineTo(-.325,.090);
+ profile.lineTo(-.325,-.090);profile.lineTo(-.307,-.107);profile.lineTo(-.290,-.148);profile.quadraticCurveTo(-.285,-.162,-.27,-.162);
+ const board=new T.Mesh(new T.ExtrudeGeometry(profile,{depth:.029,bevelEnabled:true,bevelSize:.012,bevelThickness:.009,bevelSegments:3,steps:1,curveSegments:12}),woodMat);
+ board.position.z=-.018;bell.add(board);
+ const gold=new T.MeshBasicMaterial({color:0xffdfa0,toneMapped:false,fog:false,side:T.DoubleSide});
+ const edgeInk=new T.MeshBasicMaterial({color:0x100705,toneMapped:false,fog:false,side:T.DoubleSide});
+ const engraving=new T.MeshBasicMaterial({color:0xc28c54,toneMapped:false,fog:false,side:T.DoubleSide});
+ // Original pen plots for this particular card. No font or glyph asset.
+ const glyph={
+  M:[.83,[[0,0,.12,.05,.26,1,.38,.93,.49,.25,.71,.99,.78,.91,.77,.05,.9,.12]]],
+  e:[.46,[[0,0.05,.10,.23,.30,.26,.38,.40,.23,.53,.09,.43,.05,.18,.18,.05,.39,.11,.50,.20]]],
+  r:[.40,[[0,.13,.14,.47,.21,.57,.18,.13,.28,.42,.40,.48,.46,.35]]],
+  y:[.53,[[0,.45,.05,.17,.13,.055,.29,.16,.45,.54,.39,-.04,.29,-.37,.14,-.49,.06,-.36,.16,-.17,.34,-.09,.58,.20]]],
+  C:[.75,[[.72,.75,.74,.90,.59,1,.37,.94,.18,.73,.07,.42,.08,.18,.21,.04,.42,.06,.72,.25]]],
+  h:[.54,[[0,.04,.13,.49,.29,.89,.37,.99,.42,.86,.29,.66,.19,.52,.10,.35,.09,.07,.23,.36,.35,.49,.43,.38,.44,.11,.57,.16]]],
+  i:[.24,[[0,.39,.03,.15,.10,.06,.27,.17],[.115,.69,.133,.72]]],
+  s:[.42,[[.05,.33,.24,.55,.31,.51,.26,.37,.38,.22,.31,.055,.14,.02,.045,.125,.19,.16,.46,.20]]],
+  t:[.35,[[.24,.76,.19,.44,.10,.15,.16,.06,.37,.15],[.045,.46,.39,.51]]],
+  m:[.73,[[0,.11,.09,.37,.16,.53,.16,.10,.29,.36,.37,.49,.45,.40,.43,.12,.55,.37,.64,.47,.71,.35,.68,.12,.77,.16]]],
+  a:[.49,[[.40,.46,.27,.52,.14,.44,.06,.29,.07,.11,.20,.055,.30,.16,.42,.48,.36,.21,.39,.07,.54,.16]]]
+ };
+ const glyphPos=[],shadowPos=[],trimPos=[];
+ function pen(out,xy,w,z){
+  const pts=[];for(let i=0;i<xy.length;i+=2)pts.push(new T.Vector3(xy[i],xy[i+1],0));
+  const curve=new T.CatmullRomCurve3(pts,false,'centripetal'),n=Math.max(6,pts.length*4);
+  const edge=[];for(let i=0;i<=n;i++){
+   const t=i/n,v=curve.getPoint(t),d=curve.getTangent(t).normalize(),a=w*(.67+.33*Math.abs(d.y))*(.73+.27*Math.sin(Math.PI*t));
+   edge.push([v.x-d.y*a,v.y+d.x*a,v.x+d.y*a,v.y-d.x*a]);
+  }
+  for(let i=0;i<n;i++){const a=edge[i],b=edge[i+1];out.push(a[0],a[1],z,a[2],a[3],z,b[0],b[1],z,a[2],a[3],z,b[2],b[3],z,b[0],b[1],z);}
+ }
+ function word(str,w,h,y){
+  const total=[...str].reduce((a,c)=>a+glyph[c][0]+.052,0)-.052;
+  let x=-w/2;
+  for(const c of str){
+   const [advance,strokes]=glyph[c];for(const line of strokes){
+    const p=[];for(let j=0;j<line.length;j+=2){const b=line[j+1];p.push(x+(line[j]+b*.105)*w/total,y+b*h);}
+    pen(shadowPos,p.map((e,j)=>e+(j%2?-.0022:.0012)),.0068,.022);
+    pen(glyphPos,p,.0057,.025);
+   }
+   x+=(advance+.052)*w/total;
+  }
+ }
+ word('Merry',.32,.087,.028);word('Christmas',.535,.088,-.094);
+ for(const sign of [-1,1]){
+  pen(trimPos,[sign*.072,-.130,sign*.125,-.125,sign*.203,-.135,sign*.242,-.118],.0016,.025);
+  pen(trimPos,[sign*.216,.104,sign*.244,.123,sign*.274,.113],.0018,.025);
+  pen(trimPos,[sign*.254,.096,sign*.254,.132],.0018,.025);
+  pen(trimPos,[sign*.236,.114,sign*.272,.114],.0018,.025);
+ }
+ for(const [pts,mat,name] of [[shadowPos,edgeInk,'Inlaid lettering shadow'],[glyphPos,gold,'Merry Christmas'],[trimPos,engraving,'Carved flourishes']]){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));const face=new T.Mesh(g,mat);face.name=name;bell.add(face);
+ }
+ const crown=new T.Mesh(new T.TorusGeometry(.021,.006,9,24),edge);crown.position.set(0,.179,.003);bell.add(crown);
+ const cordGeometry=new T.CylinderGeometry(.0175,.020,1,18);cordGeometry.translate(0,.5,0);
+ const cord=new T.Mesh(cordGeometry,wire);bell.add(cord);cord.position.y=.205;
+ const knot=new T.Mesh(new T.TorusGeometry(.024,.010,10,28),wire);knot.rotation.x=Math.PI/2;knot.position.y=.21;bell.add(knot);
+ const pickMat=new T.MeshBasicMaterial();
+ const bodyHit=new T.Mesh(new T.BoxGeometry(.80,.47,.09),pickMat);bodyHit.visible=false;bodyHit.position.y=0;bell.add(bodyHit);
+ const pickRopeGeo=new T.CylinderGeometry(.075,.075,1,10);pickRopeGeo.translate(0,.5,0);
+ const ropeHit=new T.Mesh(pickRopeGeo,pickMat);ropeHit.visible=false;ropeHit.position.copy(cord.position);bell.add(ropeHit);
+ const rimLight=new T.PointLight(0xffd5a0,1.44,1.38,2);rimLight.position.set(-.28,.49,.31);root.add(rimLight);
+ let exitP=-1,exitRetired=false,exitTop=0,exitAt=0,liveTop=0,exitMs=880;
+ const exitMats=[edge,gold,edgeInk,engraving,wire];
+ function setBellFade(a){
+  if(woodMat.uniforms.uFade)woodMat.uniforms.uFade.value=a;
+  for(const m of exitMats)m.opacity=a;
+ }
+ // 退场 B 段的“猛拽—惯性回坠—回弹微沉”曲线，全部归一化到 size 上
+ function bellYank(k){
+  if(k<.58)return Math.pow(k/.58,2.4);
+  if(k<.72)return 1-.24*Math.sin((k-.58)/.14*Math.PI*.5);
+  if(k<.88)return .76+.16*(1-Math.pow(1-(k-.72)/.16,2));
+  return .92-.04*Math.sin((k-.88)/.12*Math.PI);
+ }
+ function update(elapsed,pull){
+  const t=elapsed-BELL_WAIT;root.visible=t>=0&&pull<1.12;
+  if(exitRetired){root.visible=false;return;}
+  if(!root.visible)return;
+  const depth=3.4,hh=depth*Math.tan(camera.fov*Math.PI/360)/camera.zoom,ww=hh*camera.aspect;
+  const launch=t*.77/BELL_LAND;
+  const fall=ease(t/BELL_LAND),spring=Math.max(0,launch-.65),settle=-hh*.16*Math.exp(-spring*3.7)*Math.sin(spring*12.5);
+  const y=hh*(1.32-.99*fall)+settle-(pull>=0?hh*.30*Math.sin(Math.min(1,pull/.88)*Math.PI*.83):0);
+  const size=Math.min(.80*Math.min(1.22,hh*.94,ww*.96),camera.aspect>=1?.365*ww:.72*ww);
+  root.position.set(Math.min(ww*(camera.aspect<1?.70:.73),ww-.38*size),0,-depth);
+  let pos=y,rot=.065*Math.sin(t*1.58)+.072*Math.exp(-launch*1.6)*Math.sin(launch*10)+(pull>=0?.14*Math.sin(pull*9.8)*Math.exp(-pull*1.5):0),sx=size,sy=size;
+  let len=Math.max(.10,(hh*1.38-y)/size-.18);
+  const zf=globalThis.__bellExitFreeze,top=exitTop||hh*1.38+size*.025;
+  if(exitP>=0||typeof zf==='number'){
+   const k=typeof zf==='number'?clip(zf):clip((performance.now()-exitAt)/exitMs),yTop=hh*.84;
+   exitP=k;
+   if(k<.136){
+    // A 按压缩放 + 轻微下压
+    const u=k/.136,pr=Math.sin(Math.PI*u);
+    sx=size*(1+.055*pr);sy=size*(1-.090*pr);pos=y-size*.030*pr;
+   }else if(k<.409){
+    // B 绳绷紧、被猛地拽起一小段，惯性回坠 + 轻微左右摇晃
+    const u=(k-.136)/.273,v=bellYank(u),sq=Math.max(0,1-u*2.6);
+    pos=y+size*.26*v;sx=size*(1-.020*sq);sy=size*(1+.045*sq);
+    rot+=.055*Math.sin(u*Math.PI*3.4)*Math.exp(-u*2.6)+.016*Math.sin(u*Math.PI);
+   }else if(k<.864){
+    // C 绳从下端向上收卷变短，挂牌随之升到顶部
+    const u=(k-.409)/.455,e=1-Math.pow(1-u,1.75),y0=y+size*.26*bellYank(1);
+    pos=y0+(Math.min(top-size*.205,yTop)-y0)*e;
+    rot+=.018*Math.sin(u*Math.PI*2.1)*(1-u);
+   }else{
+    // D 收尽后淡出消失
+    const u=clip((k-.864)/.136);
+    pos=Math.min(top-size*.205,yTop)+size*.045*u;
+    rot+=.005*Math.sin(u*Math.PI);
+    setBellFade(1-clip(u*1.05));
+   }
+   len=Math.max(.02,(top-pos)/size-.205);
+  }
+  bell.position.set(0,pos,0);bell.scale.set(sx,sy,size);bell.rotation.z=rot;
+  cord.scale.y=len;
+  ropeHit.scale.y=len;
+  stripes.repeat.y=Math.max(1.1,len*size/.102);
+  liveTop=pos+size*(.205+len);
+  root.updateMatrixWorld(true);
+ }
+ function playExit(ms){
+  exitMs=ms>0?ms:880;exitAt=performance.now();exitP=0;exitRetired=false;
+  exitTop=liveTop>0?liveTop:0;
+  for(const m of exitMats.concat([woodMat])){m.transparent=true;m.needsUpdate=true;}
+  setBellFade(1);
+  return exitMs;
+ }
+ function finishExit(){exitP=-1;exitRetired=true;setBellFade(0);root.visible=false;}
+ function revive(){exitRetired=false;exitP=-1;setBellFade(1);}
+ return {root,anchor:bell,update,playExit,finishExit,revive,exiting:()=>exitP>=0,hit(ray){return !exitRetired&&exitP<0&&root.visible&&ray.intersectObjects([bodyHit,ropeHit],false).length>0}};
+}
+
+// ================= 圣诞雪橇来信（移植自「雪夜来信」） =================
+// 依赖本文件作用域内已定义的：sleighModule / reindeerModule / makeBell（由构建注入）、
+// THREE, scene, camera, renderer, canvas, $, ray, ndc, S, setOpen, clock
+const X = { phase: 'idle', t0: 0, expose: 0, reveal: 0, flightSec: 13 };
+
+// ---- 右上角的 Merry Christmas 木牌（雪夜来信原版：彩绳 + 手写金字 + 轻轻漂浮） ----
+const bell = makeBell(THREE, camera);
+scene.add(camera);
+
+// ---- 雪橇实例 ----
+const seq = sleighModule.createSleighSequence(THREE, scene, camera, {
+  flightSeconds: X.flightSec,
+  lowQuality: innerWidth < 700,
+  groundHeight: () => -4.7,
+  makeReindeer: (T) => reindeerModule.createReindeer(T),
+  maxPaperAnisotropy: renderer.capabilities.getMaxAnisotropy(),
+  maxPaperTextureSize: renderer.capabilities.maxTextureSize,
+  letterPreview: (() => { const d = document.createElement('div'); d.hidden = true; document.body.appendChild(d); return d; })(),
+  letter: {
+    title: '圣诞来信',
+    recipient: '亲爱的你',
+    body: '愿这个冬天，有一棵为你亮着的树。\n愿雪落下来时，你想起的都是温柔的时刻。\n\n圣诞快乐，平安喜乐。',
+    signature: '在雪夜想念你的人'
+  }
+});
+
+// ---- 底部按钮（擦拭阶段出现） ----
+const xmasUI = document.createElement('div');
+xmasUI.style.cssText = 'position:fixed;left:50%;bottom:44px;transform:translateX(-50%);display:none;gap:14px;z-index:60';
+xmasUI.innerHTML = '<div class="pill" id="xSkip">直接读信</div><div class="pill" id="xBack">返回圣诞树</div>';
+document.body.appendChild(xmasUI);
+
+function startSleigh() {
+  if (X.phase !== 'idle') return;
+  bell.playExit(880);            // 木牌被猛拽上天的原版退场动画
+  X.phase = 'pre'; X.t0 = clock.elapsedTime;
+  setOpen(false); S.picked = -1;
+  switchToSleigh();              // BGM 切到 Mariah Carey
+}
+$('xSkip').onclick = () => { X.expose = 1; };
+$('xBack').onclick = () => {
+  X.phase = 'idle'; X.expose = 0; X.reveal = 0;
+  seq.resetTrace(); seq.group.visible = false;
+  bell.revive();                  // 木牌回来
+  xmasUI.style.display = 'none';
+};
+
+// ---- 点击木牌触发 ----
+let signDown = null;
+canvas.addEventListener('pointerdown', e => { signDown = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointerup', e => {
+  if (!signDown) return;
+  const moved = Math.abs(e.clientX - signDown.x) + Math.abs(e.clientY - signDown.y) > 6; signDown = null;
+  if (moved || X.phase !== 'idle') return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (bell.hit(ray)) startSleigh();
+});
+
+// ---- 擦拭霜幕 ----
+let wiping = null;
+canvas.addEventListener('pointerdown', e => { if (X.phase === 'letter') wiping = { x: e.clientX / innerWidth, y: e.clientY / innerHeight }; });
+addEventListener('pointermove', e => {
+  if (X.phase !== 'letter' || !wiping) return;
+  const nx = e.clientX / innerWidth, ny = e.clientY / innerHeight;
+  const c = seq.trace(nx, 1 - ny, wiping.x, 1 - wiping.y, .058);
+  if (Number.isFinite(c)) X.expose = Math.max(X.expose, c);
+  wiping = { x: nx, y: ny };
+});
+addEventListener('pointerup', () => wiping = null);
+
+// ---- 每帧驱动（在 animate 里 composer.render() 前调用） ----
+let bellPending = false, bellDropped = false;   // 木牌入场：已定时 / 已落下
+function updateXmas(dt, t) {
+  // 绽放开始 5 秒后，木牌从画面顶部落下（原版入场曲线）；合树则重置，下次绽放重新计时
+  if (X.phase === 'idle') {
+    if (S.open) {
+      if (!bellPending && !bellDropped) { BELL_WAIT = t + 5; bellPending = true; }
+      else if (bellPending && t >= BELL_WAIT) { bellPending = false; bellDropped = true; }
+    } else { bellPending = false; bellDropped = false; }
+  }
+  bell.update(t, -1);            // 木牌轻轻漂浮（原版摆动曲线）
+  if (camera.view && camera.view.enabled) { const hh = 3.4 * Math.tan(camera.fov * Math.PI / 360); bell.root.position.x -= .2 * hh * camera.aspect; }  // 抵消画面右移构图
+  if (X.phase === 'pre') {
+    if (t - X.t0 >= .92) { bell.finishExit(); X.phase = 'flight'; X.t0 = t;
+      seq.setLetter({ recipient: $('who').textContent });
+      seq.resetTrace(); seq.group.visible = true;
+      xmasUI.style.display = 'none';
+    }
+  } else if (X.phase === 'flight') {
+    const raw = Math.min(1, (t - X.t0) / X.flightSec);
+    seq.update(raw, canvas.clientHeight, 0, t);
+    if (raw >= 1) { X.phase = 'letter'; xmasUI.style.display = 'flex'; }
+  } else if (X.phase === 'letter') {
+    if (X.expose >= .55) X.expose = 1;
+    X.reveal += (Math.min(1, X.expose * 1.5) - X.reveal) * (1 - Math.exp(-dt * 2.6));
+    seq.update(seq.flightEnd(), canvas.clientHeight, X.reveal, t);
+  }
+}
+window.__xmas = { X, seq, bell, startSleigh };
+
+
+// ================= 交互状态 =================
+const S = { open: false, hold: false, picked: -1, rot: 0, drag: 0, hand: { x: .5, y: .5, seen: false, pinch: false } };
+const isOpen = () => S.open || S.hold;
+function setOpen(v) { S.open = v; }
+$('bBloom').onclick = () => setOpen(!S.open);
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 's') setOpen(true); if (k === 't') { setOpen(false); S.picked = -1; }
+  if (e.code === 'Space') { S.hold = true; e.preventDefault(); }
+  if (k === 'escape') S.picked = -1;
+  if (k === 'r') setCtrlSide('right'); if (k === 'l') setCtrlSide('left');
+  if (k === 'm') toggleMusic();
+});
+addEventListener('keyup', e => { if (e.code === 'Space') S.hold = false; });
+
+// ================= 背景音乐：平时循环主歌，点木牌后切换雪橇歌 =================
+const bgm = new Audio('音乐/Jingle Bell Rock.flac'); bgm.loop = true; bgm.volume = .45;
+const bgmSleigh = new Audio('音乐/Mariah Carey - All I Want for Christmas Is You.flac'); bgmSleigh.loop = true; bgmSleigh.volume = .45;
+let bgmOn = false;
+const bMusic = $('bMusic');
+const startGate = $('startGate');   // 开屏门：仅在自动播放被浏览器拦截时出现，点一下带音乐进入
+let bgmMode = 'main';          // 'main' | 'sleigh'：点过木牌后永久切到 Mariah Carey
+function activeTrack() { return bgmMode === 'sleigh' ? bgmSleigh : bgm; }
+function playTrack(t) { (t === bgm ? bgmSleigh : bgm).pause(); if (bgmOn) t.play().catch(() => {}); }
+function switchToSleigh() { bgmMode = 'sleigh'; bgmSleigh.currentTime = 0; playTrack(bgmSleigh); }   // 点木牌：切到 Mariah Carey 从头唱，之后一直保持
+function musicStarted() { bgmOn = true; bMusic.classList.add('on'); startGate.classList.remove('show'); }
+function toggleMusic() {
+  bgmOn = !bgmOn;
+  bMusic.classList.toggle('on', bgmOn);
+  if (bgmOn) startGate.classList.remove('show');
+  if (!bgmOn) { bgm.pause(); bgmSleigh.pause(); return; }
+  playTrack(activeTrack());
+}
+bMusic.onclick = toggleMusic;
+startGate.onclick = () => { startGate.classList.remove('show'); if (!bgmOn) toggleMusic(); };
+// 自动播放：先直接尝试；被拦截就亮出开屏门（稍等 600ms 再亮，避免微信通道成功时闪一下）
+bgm.play().then(musicStarted).catch(() => setTimeout(() => { if (!bgmOn) startGate.classList.add('show'); }, 600));
+// 微信内置浏览器专用通道：在 WeixinJSBridgeReady 回调里允许免交互直接出声播放
+const wechatAutoPlay = () => { if (!bgmOn) bgm.play().then(musicStarted).catch(() => {}); };
+document.addEventListener('WeixinJSBridgeReady', wechatAutoPlay, false);
+if (typeof WeixinJSBridge !== 'undefined') wechatAutoPlay();
+const kick = e => { if (!bgmOn && !(e.target && e.target.closest && e.target.closest('#bMusic'))) toggleMusic(); };
+addEventListener('pointerdown', kick);
+addEventListener('keydown', kick);
+addEventListener('touchstart', kick);
+
+// 鼠标：拖动旋转、滚轮缩放、按住绽放、点照片查看
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let down = null, holdTimer = 0;
+canvas.addEventListener('pointerdown', e => {
+  down = { x: e.clientX, y: e.clientY, lx: e.clientX, moved: false };
+  holdTimer = setTimeout(() => { if (down && !down.moved) S.hold = true; }, 380);
+});
+addEventListener('pointermove', e => {
+  if (!down) return;
+  if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 5) down.moved = true;
+  if (down.moved && X.phase === 'idle') { S.drag += (e.clientX - down.lx) * 0.006; down.lx = e.clientX; }
+});
+addEventListener('pointerup', e => {
+  clearTimeout(holdTimer);
+  if (down && !down.moved && !S.hold && X.phase === 'idle') {
+    ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+    const hits = ray.intersectObjects(cards.map(c => c.g), true);
+    if (hits.length) { const gi = cards.findIndex(c => { let o = hits[0].object; while (o) { if (o === c.g) return true; o = o.parent; } return false; }); S.picked = S.picked === gi ? -1 : gi; }
+    else S.picked = -1;
+  }
+  S.hold = false; down = null;
+});
+canvas.addEventListener('wheel', e => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.012, 13, 34); placeCamera(); }, { passive: true });
+
+// ================= 手势：后台摄像头 + MediaPipe（不显示画面） =================
+const video = $('video'), gestEl = $('gest'), gestText = $('gestText'), cursor = $('cursor');
+let landmarker = null, lastVT = -1, handOn = true, stream = null;
+const votes = []; let gesture = 'none';
+const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+function classify(lm) {
+  const w = lm[0], palm = d2(lm[0], lm[9]); let ext = 0;
+  [[8, 6], [12, 10], [16, 14], [20, 18]].forEach(([t, p]) => { if (d2(lm[t], w) > d2(lm[p], w) * 1.12) ext++; });
+  if (d2(lm[4], lm[8]) / palm < 0.32) return 'pinch';
+  if (ext >= 4) return 'open';
+  if (ext === 0) return 'fist';
+  return 'none';
+}
+async function startHands() {
+  try {
+    gestText.textContent = '手势加载中…';
+    if (!landmarker) {
+      const { HandLandmarker, FilesetResolver } = await import('./lib/mediapipe/vision_bundle.mjs');
+      const fs = await FilesetResolver.forVisionTasks('./lib/mediapipe/wasm');
+      let model = 'models/hand_landmarker.task';
+      try { const r = await fetch(model, { method: 'HEAD' }); if (!r.ok) throw 0; } catch { model = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'; }
+      const o = d => ({ baseOptions: { modelAssetPath: model, delegate: d }, runningMode: 'VIDEO', numHands: 2 });
+      try { landmarker = await HandLandmarker.createFromOptions(fs, o('GPU')); } catch { landmarker = await HandLandmarker.createFromOptions(fs, o('CPU')); }
+    }
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+    video.srcObject = stream; await video.play();
+    handOn = true; $('bHand').classList.add('on');
+    gestEl.classList.add('live'); gestText.textContent = '手势识别中';
+  } catch (err) {
+    console.warn(err); gestEl.classList.remove('live');
+    gestText.textContent = err && err.name === 'NotAllowedError' ? '摄像头未授权 · 点此重试' : '手势不可用 · 点此重试';
+    handOn = false; $('bHand').classList.remove('on');
+  }
+}
+function stopHands() { lock = null; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; S.hand.seen = false; gestEl.classList.remove('live', 'hand'); gestText.textContent = '手势已关闭'; cursor.style.opacity = 0; }
+$('bHand').onclick = () => { handOn = !handOn; $('bHand').classList.toggle('on', handOn); handOn ? startHands() : stopHands(); };
+gestEl.onclick = () => { if (!stream) startHands(); };
+startHands();
+
+const projV = new THREE.Vector3();
+function nearestCardToHand() {
+  let best = -1, bd = 1e9;
+  cards.forEach((c, i) => { c.g.getWorldPosition(projV); projV.project(camera); if (projV.z > 1) return;
+    const sx = (projV.x + 1) / 2, sy = (1 - projV.y) / 2; const d = Math.hypot((sx - S.hand.x) * innerWidth / innerHeight, sy - S.hand.y); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+// ---- 只认一只手：另一只手（比如举着手机录屏的手）出现在画面里也不理 ----
+// 同时检测两只手，按 MediaPipe 判断的左右手选出“控制手”，再按手腕位置逐帧锁定跟踪。
+// 实测：MediaPipe 在普通电脑摄像头画面上给的 Left/Right 就是使用者真实的左右手，不用再反过来。
+// 锁定时也一直核对左右：锁到的手连续几帧被判成另一只，就放掉重找，不会一直粘在举手机的手上。
+let ctrlSide = 'right';
+try { if (localStorage.getItem('xmasCtrlSide') === 'left') ctrlSide = 'left'; } catch {}
+let lock = null, lockLost = 0;
+const sideCN = s => s === 'right' ? '右手' : '左手';
+function showCtrlSide() { document.querySelectorAll('#handPick b').forEach(b => b.classList.toggle('on', b.dataset.s === ctrlSide)); }
+function setCtrlSide(v) {
+  ctrlSide = v; try { localStorage.setItem('xmasCtrlSide', v); } catch {}
+  lock = null; votes.length = 0; gesture = 'none'; showCtrlSide();
+  const hp = $('handPick'); hp.classList.add('flash'); setTimeout(() => hp.classList.remove('flash'), 400);
+}
+document.querySelectorAll('#handPick b').forEach(b => b.onclick = e => { e.stopPropagation(); setCtrlSide(b.dataset.s); });
+['pointerdown', 'mousedown', 'wheel'].forEach(ev => $('handPick').addEventListener(ev, e => e.stopPropagation()));
+showCtrlSide();
+const userSide = h => h.cat?.categoryName === 'Left' ? 'left' : 'right';
+function pickControlHand(res, now) {
+  const hands = (res.landmarks || []).map((lm, i) => ({ lm, cat: res.handednesses?.[i]?.[0] || res.handedness?.[i]?.[0], wx: lm[0].x, wy: lm[0].y }));
+  if (lock) {   // 锁定中：优先找离上次手腕近、且判成控制手那一侧的
+    let best = null, bd = 1e9;
+    hands.forEach(h => { const d = Math.hypot(h.wx - lock.x, h.wy - lock.y) + (userSide(h) === ctrlSide ? 0 : .08); if (d < bd) { bd = d; best = h; } });
+    if (best && bd < .2) {
+      lock.bad = userSide(best) === ctrlSide ? 0 : lock.bad + 1;
+      // 判成另一只手的帧一律不响应（避免举手机的手被当成握拳）；连续几帧都这样就放掉锁定
+      if (lock.bad <= 5) { lock.x = best.wx; lock.y = best.wy; lockLost = 0; return lock.bad ? null : best; }
+      lock = null;   // 连续多帧都是另一只手：放掉，下面重找
+    } else {
+      if (!lockLost) lockLost = now;
+      if (now - lockLost < 400) return null;
+      lock = null;
+    }
+  }
+  const cand = hands.filter(h => userSide(h) === ctrlSide && (h.cat?.score ?? 1) > .6);
+  if (!cand.length) return null;
+  const h = cand.sort((p, q) => (q.cat?.score ?? 0) - (p.cat?.score ?? 0))[0];
+  lock = { x: h.wx, y: h.wy, bad: 0 }; lockLost = 0; votes.length = 0;
+  return h;
+}
+function trackHands(now) {
+  if (!landmarker || !stream || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const res = landmarker.detectForVideo(video, now);
+  const lm = pickControlHand(res, now)?.lm;
+  if (!lm) {
+    S.hand.seen = false; votes.length = 0; gestEl.classList.remove('hand'); cursor.style.opacity = 0; if (S.hand.pinch) { S.hand.pinch = false; S.picked = -1; }
+    { const sd = sideCN(ctrlSide); gestText.textContent = res.landmarks?.length ? `画面里只有另一只手 · 等${sd}` : `手势识别中 · 只认${sd}`; }
+    return;
+  }
+  S.hand.seen = true; gestEl.classList.add('hand'); gestText.textContent = sideCN(ctrlSide) + '控制中'; $('cursorHand').textContent = sideCN(ctrlSide);
+  const hx = 1 - (lm[4].x + lm[8].x + lm[9].x) / 3, hy = (lm[4].y + lm[8].y + lm[9].y) / 3;
+  S.hand.x += (hx - S.hand.x) * .4; S.hand.y += (hy - S.hand.y) * .4;
+  votes.push(classify(lm)); if (votes.length > 4) votes.shift();
+  if (votes.length === 4 && votes.every(v => v === votes[0])) gesture = votes[0];
+  if (gesture === 'open') setOpen(true);
+  if (gesture === 'fist') { setOpen(false); S.picked = -1; }
+  if (gesture === 'pinch' && !S.hand.pinch) { S.hand.pinch = true; S.picked = nearestCardToHand(); }
+  if (gesture !== 'pinch' && S.hand.pinch) { S.hand.pinch = false; S.picked = -1; }
+  cursor.style.opacity = 1; cursor.style.left = S.hand.x * innerWidth + 'px'; cursor.style.top = S.hand.y * innerHeight + 'px';
+  cursor.classList.toggle('pinch', gesture === 'pinch');
+}
+
+// ================= 动画循环 =================
+const clock = new THREE.Clock();
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(), eul = new THREE.Euler();
+const tgt = new THREE.Vector3(), invQ = new THREE.Quaternion(), camQ = new THREE.Quaternion(), qz = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1), qy = new THREE.Quaternion(), yAxis = new THREE.Vector3(0, 1, 0);
+let mix = 0, fpsAcc = 0, fpsN = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  fpsAcc += dt; fpsN++; if (fpsAcc > .5) { $('fps').textContent = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
+  trackHands(now);
+
+  mix += ((isOpen() ? 1 : 0) - mix) * (1 - Math.exp(-dt * (isOpen() ? 1.8 : 2.4)));
+  uniforms.uMix.value = mix; uniforms.uTime.value = t;
+  uProj.value = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  starMat.uniforms.uTime.value = t; groundGlintMat.uniforms.uTime.value = t; groundMat.uniforms.uTime.value = t; auroraMats.forEach(m => m.uniforms.uTime.value = t);
+  swirlMat.uniforms.uTime.value = t; swirlMat.uniforms.uOp.value = smooth(.2, .9, mix); swirl.rotation.y = -t * .05;
+  $('modeText').textContent = isOpen() ? '圣诞树 · 绽放中' : '圣诞树 · 静待绽放';
+
+  // 一直匀速向右转；手势不改变转速，鼠标拖动只叠加一个偏移
+  S.rot += dt * 0.11;   // 约 0.1 rad/s，一圈约一分钟，慢转
+  group.rotation.y = S.rot + S.drag;
+  group.updateMatrixWorld();
+
+  // 枝层：绽放时褪去
+  const fol = 1 - smooth(0, .45, mix);
+  tierMat.opacity = fol; tierMesh.visible = fol > .01; tierMat.depthWrite = fol > .98;
+  tierMesh.scale.set(1 + (1 - fol) * .15, 1, 1 + (1 - fol) * .15);
+
+  // 金珠
+  for (let i = 0; i < BEADS; i++) {
+    const p = spiralAt(i / BEADS, 1 + mix * .18); const s = 1 - smooth(.1, .6, mix) * .6; sc.set(s, s, s);
+    m4.compose(p, q.identity(), sc); beadMesh.setMatrixAt(i, m4);
+  }
+  beadMesh.instanceMatrix.needsUpdate = true;
+
+  // 彩球与礼物
+  const touched = new Set();
+  items.forEach(it => {
+    const f = smooth(0, 1, mix * 1.5 - it.seed * .5);
+    v3.lerpVectors(it.tree, it.scat, f);
+    v3.x += f * Math.sin(t * .4 + it.seed * 40) * .3; v3.y += f * Math.cos(t * .35 + it.seed * 30) * .3;
+    eul.set(t * it.spin * f + (it.gift ? 0 : it.seed * 6), (it.rotY || 0) + t * it.spin * f, it.gift ? f * it.seed * 3 : 0); q.setFromEuler(eul);
+    const s = it.s * (1 - f * (it.gift ? .5 : .3)); sc.set(s, s, s);
+    m4.compose(v3, q, sc); it.mesh.setMatrixAt(it.idx, m4); touched.add(it.mesh);
+  });
+  touched.forEach(m => m.instanceMatrix.needsUpdate = true);
+
+  star.rotation.y = t * .7; const sp = 1 + .06 * Math.sin(t * 2); starGlow.scale.setScalar(4.2 * sp);
+  groundGlow.material.opacity = .7 - mix * .45;
+  warm.intensity = 90 * (1 - mix * .8); front.intensity = 45 * (1 - mix * .4);
+
+  // 照片：围着树转；绽放后散入星河；选中的飞到镜头前
+  invQ.copy(group.quaternion).invert(); camQ.copy(invQ).multiply(camera.quaternion);
+  cards.forEach((c, i) => {
+    const isPick = i === S.picked;
+    // 线性进度 0→1 约 1.1 秒，再做缓动：位置/大小随进度走，同时绕竖轴翻转一整圈（先露出背面，再转回正面）
+    c.pk = THREE.MathUtils.clamp(c.pk + (isPick ? 1 : -1) * dt / 1.1, 0, 1);
+    c.pick = c.pk * c.pk * c.pk * (c.pk * (c.pk * 6 - 15) + 10);
+    const f = smooth(0, 1, mix * 1.5 - c.seed * .5);
+    v3.lerpVectors(c.tree, c.scat, f); v3.y += Math.sin(t * .9 + c.seed * 10) * .18;
+    const handOff = S.hand.seen ? (S.hand.x - .5) * 1.6 : 0;
+    tgt.set(handOff, LOOK.y + .3, camera.position.z - 9.5); group.worldToLocal(tgt);
+    c.g.position.lerpVectors(v3, tgt, c.pick);
+    qz.setFromAxisAngle(zAxis, Math.sin(t * .8 + c.seed * 9) * .12 * (1 - c.pick));
+    qy.setFromAxisAngle(yAxis, (1 - c.pick) * Math.PI * 2 * (c.pk > 0 ? 1 : 0));
+    c.g.quaternion.copy(camQ).multiply(qy).multiply(qz);
+    c.g.scale.setScalar((.85 + f * .1) * (1 + c.pick * 1.45));
+    c.halo.material.opacity = .55 - c.pick * .45;
+    c.photoMat.color.setScalar(.82 + c.pick * .08);
+  });
+
+  // 雪
+  const pa = snowGeo.attributes.position.array;
+  for (let i = 0; i < SN; i++) { pa[i * 3 + 1] -= dt * (.55 + snowSd[i] * .8 + snowSz[i] * 4); pa[i * 3] += Math.sin(t * .6 + i) * dt * .25; if (pa[i * 3 + 1] < -4.7) pa[i * 3 + 1] = 24; }
+  snowGeo.attributes.position.needsUpdate = true;
+
+  updateXmas(dt, t);
+  if (!window.__noBloomAuto) { bloom.strength = .35 - mix * .1; bloom.radius = .3 + mix * .05; }
+  composer.render();
+}
+requestAnimationFrame(animate);
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; applyViewShift(); camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+window.__S = S; window.__dbg = { scene, group, bloom, warm, front, moonLight, ballMats, tierMat, renderer, cards, pickControlHand, getLock: () => ({ lock, ctrlSide }) };
+</script>
+</body>
+</html>

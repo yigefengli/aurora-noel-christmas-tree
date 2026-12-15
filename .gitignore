@@ -1,0 +1,26 @@
+# 个人照片：放进 照片/ 的图片只在本机用，不进仓库
+照片/*
+!照片/.gitkeep
+
+# 音乐：歌曲文件有版权，不进仓库（按 音乐/README.md 自行放置）
+音乐/*
+!音乐/README.md
+
+# 第三方依赖：运行 下载依赖.ps1（或 download-deps.sh）一键下载，不进仓库
+lib/
+
+# 网页字体：Cormorant Garamond（SIL OFL），随依赖脚本一键下载
+fonts/*.woff2
+
+# 参考素材与录屏
+参考视频/
+*.mp4
+*.mov
+
+# 手势模型（约 7.5MB，随依赖脚本下载，或按 models/README.md 手动下载）
+models/*.task
+
+# 本地备份文件，不进仓库
+index-原版备份.html
+
+.DS_Store
